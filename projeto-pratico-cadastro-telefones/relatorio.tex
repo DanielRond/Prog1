@@ -1,0 +1,198 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+
+\sloppy
+
+\title{Projeto Prático 1: Sistema de Cadastro em Arquivos\\ Telefones e Smartphones}
+
+\author{Daniel Rond de Jesus dos Santos\inst{1}, Luiz Pedro de Araújo Amorim\inst{1},\\
+  Murillo Braga dos Santos\inst{1}}
+
+\address{Faculdade de Computação (FACOMP)\\
+Instituto de Ciências Exatas e Naturais (ICEN)\\
+Universidade Federal do Pará (UFPA)\\
+Rua Augusto Corrêa, 01, Guamá -- 66075-110 -- Belém -- PA -- Brasil}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  This report describes a registry system for telephones and smartphones written in C++ for the
+  first practical project of the Computer Programming I course. Records are stored in a text
+  file and loaded into a dynamically allocated array of structures, which starts with 40
+  positions and grows by 10 whenever it is full. Devices can be listed, searched by five
+  different fields, inserted, edited and removed; removals are logical and become permanent when
+  the file is saved. The sample database contains 123 real devices released between 1892 and
+  2025.
+\end{abstract}
+
+\begin{resumo}
+  Este relatório descreve um sistema de cadastro de telefones e smartphones escrito em C++ para
+  o primeiro projeto prático da disciplina Programação de Computadores I. Os registros ficam em
+  um arquivo-texto e são carregados em um vetor de registros alocado dinamicamente, que começa
+  com 40 posições e cresce 10 posições sempre que fica cheio. Os aparelhos podem ser listados,
+  buscados por cinco campos diferentes, inseridos, alterados e removidos; a remoção é lógica e
+  se torna definitiva quando o arquivo é gravado. A base de exemplo contém 123 aparelhos reais,
+  lançados entre 1892 e 2025.
+\end{resumo}
+
+\section{Introdução}
+
+Este relatório apresenta o sistema de cadastro desenvolvido no Projeto Prático 1 da disciplina
+Programação de Computadores I. O tema da equipe é \textit{telefones e smartphones}, e cada item
+cadastrado possui cinco informações: identificador, nome ou código, fabricante, ano de criação e
+descrição. O programa, escrito em C++, carrega os dados de um arquivo-texto para um vetor alocado
+dinamicamente e permite listar, buscar, inserir, alterar e remover aparelhos, gravando as
+alterações de volta no arquivo. A base de exemplo entregue contém 123 aparelhos reais, do telefone
+de mesa Skeleton, da Ericsson (1892), ao Galaxy S25 Ultra, da Samsung (2025). O código usa apenas
+a biblioteca padrão e os conteúdos vistos em aula \cite{kawasaki:26}: registros, ponteiros,
+alocação dinâmica, manipulação de strings e de arquivos, modularização e estruturas de controle.
+
+\section{Estruturas Utilizadas e Lógica do Programa}
+
+\begin{itemize}
+  \item \textbf{Registro do aparelho.} Cada aparelho é representado por um registro
+  (\textit{struct}) com os cinco campos do tema: dois inteiros (identificador e ano de criação)
+  e três textos que podem conter espaços (nome ou código, fabricante e descrição). Assim, todas
+  as informações de um aparelho ficam juntas em uma única posição do vetor.
+
+  \item \textbf{Vetor dinâmico de registros.} Os registros ficam em um vetor criado com
+  \texttt{new}, com capacidade inicial para 40 elementos. O programa controla separadamente a
+  capacidade (posições alocadas) e a quantidade (posições ocupadas). Quando o vetor está cheio,
+  seja na leitura do arquivo, seja em uma inserção, um subprograma aloca um novo vetor com 10
+  posições a mais, copia os registros com a função \texttt{copy} \cite{cplusplus:26}, libera a
+  área antiga com \texttt{delete[]} e devolve o endereço da nova área. Com a base de exemplo, o
+  vetor é redimensionado nove vezes durante o carregamento e termina com 130 posições. Toda a
+  memória é liberada ao final da execução.
+
+  \item \textbf{Remoção lógica.} Ao remover um aparelho, o registro não é apagado do vetor: seu
+  identificador passa a ser negativo. Registros com identificador negativo são ignorados nas
+  listagens, nas buscas e nas estatísticas, e podem ser restaurados enquanto o arquivo não for
+  gravado. Na gravação, apenas os registros com identificador positivo são escritos e o vetor é
+  compactado, eliminando de vez as posições removidas. Por isso os identificadores começam em 1,
+  são gerados automaticamente e nunca são reutilizados.
+
+  \item \textbf{Leitura e gravação do arquivo.} Na leitura, o arquivo é percorrido linha a linha.
+  Linhas vazias e linhas iniciadas por \# são ignoradas; as demais são divididas nos cinco campos
+  pelo ponto e vírgula, e os campos numéricos são convertidos e validados (identificador positivo
+  e não repetido, ano entre 1876 e 2026). Uma linha fora desse formato é descartada com um aviso
+  que informa o seu número, sem interromper o carregamento. Na gravação, o arquivo é reescrito por
+  completo, com o cabeçalho e um aparelho por linha, na ordem do vetor.
+
+  \item \textbf{Buscas.} Há um subprograma de busca para cada campo: por identificador (busca
+  sequencial com variável sentinela, que termina ao encontrar o elemento), por nome ou código e
+  por fabricante (aceitando parte do texto), por intervalo de ano de criação e por palavra-chave
+  na descrição. As buscas por texto não diferenciam letras maiúsculas de minúsculas.
+
+  \item \textbf{Exibição.} É possível mostrar todo o cadastro ou um trecho informado pelas
+  posições inicial e final (por exemplo, do 10º ao 20º aparelho), sempre na ordem de
+  armazenamento. Os dados aparecem em tabela, com posição, identificador, nome, fabricante e ano
+  em uma linha e a descrição logo abaixo, em páginas de dez aparelhos.
+
+  \item \textbf{Entrada de dados e organização do código.} Toda entrada do teclado é lida como
+  uma linha de texto e só depois convertida e validada; textos vazios, longos demais ou com ponto
+  e vírgula são recusados. O código é dividido em subprogramas pequenos com nomes descritivos; o
+  menu principal usa \textit{do-while} com \textit{switch}, e o \textit{break} aparece somente nos
+  casos do \textit{switch}. A contagem de dígitos usada para alinhar os números da tabela é
+  recursiva.
+
+  \item \textbf{Recursos adicionais.} Além do solicitado, o sistema permite alterar os dados de um
+  aparelho (ENTER mantém o valor atual), restaurar aparelhos removidos e consultar estatísticas
+  (ocupação do vetor, aparelho mais antigo e mais recente, quantidade por fabricante). Inserções,
+  alterações e remoções pedem confirmação, o menu avisa quando há alterações não gravadas e, ao
+  sair, o programa pergunta se elas devem ser gravadas.
+\end{itemize}
+
+\section{Ordem dos Dados no Arquivo}
+
+Os dados ficam no arquivo-texto \texttt{telefones.csv}, codificado em UTF-8. A primeira linha é
+um cabeçalho iniciado por \#, que descreve os campos; cada linha seguinte guarda um aparelho, com
+os campos separados por ponto e vírgula e sempre na ordem da Tabela~\ref{tab:campos}. O ponto e
+vírgula foi escolhido como separador porque as descrições contêm vírgulas. Os aparelhos aparecem
+na ordem em que foram cadastrados, e novos registros entram no final.
+
+\begin{table}[ht]
+\centering
+\caption{Ordem dos campos em cada linha do arquivo}
+\label{tab:campos}
+\small
+\begin{tabular}{clp{4.2cm}p{4.4cm}}
+\hline
+\textbf{Ordem} & \textbf{Campo} & \textbf{Tipo e limite} & \textbf{Exemplo} \\ \hline
+1 & Identificador  & inteiro positivo                     & 16 \\
+2 & Nome ou código & texto com espaços, até 28 caracteres & Nokia 1011 \\
+3 & Fabricante     & texto, até 20 caracteres             & Nokia \\
+4 & Ano de criação & inteiro, de 1876 a 2026              & 1992 \\
+5 & Descrição      & texto com espaços, até 68 caracteres & Primeiro celular GSM produzido em massa. \\ \hline
+\end{tabular}
+\end{table}
+
+O trecho a seguir mostra o início do arquivo de exemplo:
+
+{\footnotesize
+\begin{verbatim}
+# identificador;nome ou código;fabricante;ano de criação;descrição
+16;Nokia 1011;Nokia;1992;Primeiro celular GSM produzido em massa.
+67;iPhone 4S;Apple;2011;Primeiro iPhone com a assistente de voz Siri.
+\end{verbatim}
+}
+
+\section{Acertos e Erros Durante o Desenvolvimento}
+
+Entre os acertos, destacamos a definição do registro e do vetor dinâmico logo no início, o que
+organizou o restante do código em torno deles, e a remoção lógica, simples de implementar e que
+permitiu oferecer a restauração quase sem custo. Também foi acertada a decisão de testar cada
+recurso separadamente: inserções até forçar um novo redimensionamento (de 130 para 140 posições),
+remoção seguida de gravação, arquivo inexistente, linhas inválidas e verificação de vazamentos de
+memória com a ferramenta \textit{valgrind}, que não apontou erros.
+
+Os principais erros e dificuldades foram: (a) a mistura de \texttt{cin >{}>} com
+\texttt{getline} fazia o programa pular campos por causa da quebra de linha que sobrava no fluxo,
+e uma letra digitada em um campo numérico deixava a leitura em estado de erro, repetindo o menu
+sem parar; a solução foi ler toda entrada como texto e converter os números com uma função
+própria; (b) as colunas da tabela ficavam desalinhadas em nomes com acentos, pois em UTF-8 letras
+como ``ç'' e ``ã'' ocupam dois bytes; criamos uma função que conta apenas os caracteres visíveis;
+(c) um arquivo salvo no Windows deixava um caractere de retorno de carro no fim de cada linha, que
+passou a ser removido junto com os espaços das extremidades; (d) uma primeira versão da busca por
+identificador acessava uma posição além do fim do vetor quando o elemento não existia, o que foi
+corrigido colocando todas as condições de parada no próprio laço.
+
+\section{Conclusão}
+
+O sistema atende a todos os requisitos do enunciado: armazenamento em arquivo-texto, carga em
+vetor dinâmico com capacidade inicial de 40 posições e acréscimos de 10, inserção no final do
+vetor, remoção lógica com exclusão definitiva na gravação, opção de gravar as alterações antes de
+sair, cinco formas de busca, cada uma em seu próprio subprograma, e exibição do cadastro inteiro
+ou de um trecho na ordem de armazenamento. O programa compila sem avisos com o g++ no Linux,
+carrega os 123 aparelhos da base de exemplo e passou nos testes descritos acima. O trabalho
+consolidou, na prática, o uso de ponteiros, alocação dinâmica, registros e arquivos, e mostrou a
+importância de validar as entradas para que o sistema seja confiável.
+
+Para compilar e executar o programa no Linux, com o arquivo \texttt{telefones.csv} na mesma pasta,
+basta usar os comandos abaixo.
+
+\begin{verbatim}
+g++ cadastro_telefones.cpp -o cadastro_telefones
+./cadastro_telefones
+\end{verbatim}
+
+\begin{thebibliography}{}
+
+\bibitem[cplusplus.com 2026]{cplusplus:26}
+cplusplus.com (2026).
+\newblock std::copy.
+\newblock \url{https://cplusplus.com/reference/algorithm/copy/}.
+
+\bibitem[Kawasaki 2026]{kawasaki:26}
+Kawasaki, R. (2026).
+\newblock Programação de Computadores I: notas de aula.
+\newblock Universidade Federal do Pará.
+
+\end{thebibliography}
+
+\end{document}
