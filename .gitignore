@@ -14,3 +14,11 @@ build/
 .idea/
 *.swp
 .DS_Store
+
+# Arquivos gerados pelo LaTeX
+*.aux
+*.log
+*.bbl
+*.blg
+*.toc
+*.synctex.gz
