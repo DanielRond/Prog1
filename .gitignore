@@ -1,0 +1,16 @@
+# Materiais da disciplina (slides e listas da professora) ficam só localmente
+Materiais/
+
+# Binários e arquivos de compilação
+*.o
+*.out
+*.exe
+a.out
+cadastro_telefones
+build/
+
+# Editores e sistema
+.vscode/
+.idea/
+*.swp
+.DS_Store
