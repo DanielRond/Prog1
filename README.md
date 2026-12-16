@@ -33,6 +33,9 @@ g++ -Wall -std=c++17 programa.cpp -o programa
 
 Mais detalhes em [docs/compilacao.md](docs/compilacao.md).
 
+O repositório também tem uma configuração de **GitHub Codespaces** (`.devcontainer/`) com o
+compilador C++ pronto: abra em *Code → Codespaces* e compile direto no navegador.
+
 ## Equipe do projeto prático
 
 - Daniel Rond de Jesus dos Santos
