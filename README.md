@@ -8,7 +8,7 @@ e o projeto prático da equipe.
 
 | Pasta | O que tem |
 |-------|-----------|
-| [`docs/`](docs/README.md) | Plano de ensino, regras de código, como compilar e resumos de cada tópico |
+| [`docs/`](docs/README.md) | Plano de ensino, regras de código, como compilar, resumos de cada tópico e [plano de estudos](docs/plano-de-estudos.md) |
 | [`projeto-pratico-cadastro-telefones/`](projeto-pratico-cadastro-telefones/README.md) | Projeto prático 1: sistema de cadastro de telefones e smartphones em arquivo-texto |
 
 ## Tópicos da disciplina
