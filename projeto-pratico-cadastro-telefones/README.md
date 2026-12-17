@@ -16,6 +16,17 @@ g++ -Wall -std=c++17 cadastro_telefones.cpp -o cadastro_telefones
 
 O programa lê e grava `telefones.csv` na pasta em que é executado.
 
+## Relatório
+
+O relatório está em [`Relatorio/`](Relatorio/), escrito em LaTeX com o template da SBC
+(todos os arquivos do template estão na pasta). Para gerar o PDF:
+
+```bash
+cd Relatorio
+pdflatex relatorio.tex
+pdflatex relatorio.tex   # segunda vez para resolver as citações
+```
+
 ## Base de dados
 
 Arquivo [`telefones.csv`](telefones.csv), com 123 registros. A primeira linha, iniciada
