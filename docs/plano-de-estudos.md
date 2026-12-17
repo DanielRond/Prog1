@@ -1,7 +1,7 @@
 # Plano de estudos
 
 Questões das listas escolhidas para reforçar os pontos fracos que apareceram em uma
-autoavaliação de 12 perguntas, uma por tópico. Os enunciados estão no SIGAA.
+autoavaliação de 12 perguntas, uma por tópico. Os enunciados estão em [`materiais/`](../materiais/).
 
 Antes de rodar cada programa, faça o **teste de mesa**: anote o valor de cada variável a
 cada linha. Depois compile e compare o resultado.

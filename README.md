@@ -9,6 +9,7 @@ e o projeto prático da equipe.
 | Pasta | O que tem |
 |-------|-----------|
 | [`docs/`](docs/README.md) | Plano de ensino, regras de código, como compilar, resumos de cada tópico e [plano de estudos](docs/plano-de-estudos.md) |
+| [`materiais/`](materiais/) | Slides, listas de exercícios e plano de ensino da professora |
 | [`projeto-pratico-cadastro-telefones/`](projeto-pratico-cadastro-telefones/README.md) | Projeto prático 1: sistema de cadastro de telefones e smartphones em arquivo-texto |
 
 ## Tópicos da disciplina
@@ -42,5 +43,5 @@ compilador C++ pronto: abra em *Code → Codespaces* e compile direto no navegad
 - Luiz Pedro de Araújo Amorim
 - Murillo Braga dos Santos
 
-> Os slides e listas originais da professora não são publicados aqui; estão disponíveis
-> na turma do SIGAA.
+> Os slides e listas originais da professora estão na pasta [`materiais/`](materiais/) e
+> também na turma do SIGAA.

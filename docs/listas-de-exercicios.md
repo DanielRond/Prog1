@@ -17,4 +17,4 @@ Listas disponibilizadas no SIGAA ao longo da disciplina, na ordem em que foram p
 | Semana 11 | Ponteiros | [Ponteiros e alocação dinâmica](topicos/10-ponteiros-e-alocacao-dinamica.md) |
 | Semana 12 | Alocação dinâmica | [Ponteiros e alocação dinâmica](topicos/10-ponteiros-e-alocacao-dinamica.md) |
 
-Os enunciados originais estão na turma do SIGAA.
+Os enunciados originais estão em [`materiais/`](../materiais/) e na turma do SIGAA.
