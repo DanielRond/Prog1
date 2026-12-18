@@ -18,31 +18,24 @@
 
 \address{Faculdade de Computação (FACOMP)\\
 Instituto de Ciências Exatas e Naturais (ICEN)\\
-Universidade Federal do Pará (UFPA)\\
-Rua Augusto Corrêa, 01, Guamá -- 66075-110 -- Belém -- PA -- Brasil}
+Universidade Federal do Pará (UFPA) -- Belém -- PA -- Brasil}
 
 \begin{document}
 
 \maketitle
 
 \begin{abstract}
-  This report describes a registry system for telephones and smartphones written in C++ for the
-  first practical project of the Computer Programming I course. Records are stored in a text
-  file and loaded into a dynamically allocated array of structures, which starts with 40
-  positions and grows by 10 whenever it is full. Devices can be listed, searched by five
-  different fields, inserted, edited and removed; removals are logical and become permanent when
-  the file is saved. The sample database contains 123 real devices released between 1892 and
-  2025.
+  This report describes a C++ registry system for telephones and smartphones. Records are
+  stored in a text file and loaded into a dynamic array that starts with 40 positions and grows
+  by 10. Devices can be listed, searched by five fields, inserted, edited and logically removed.
+  The sample database contains 123 real devices.
 \end{abstract}
 
 \begin{resumo}
-  Este relatório descreve um sistema de cadastro de telefones e smartphones escrito em C++ para
-  o primeiro projeto prático da disciplina Programação de Computadores I. Os registros ficam em
-  um arquivo-texto e são carregados em um vetor de registros alocado dinamicamente, que começa
-  com 40 posições e cresce 10 posições sempre que fica cheio. Os aparelhos podem ser listados,
-  buscados por cinco campos diferentes, inseridos, alterados e removidos; a remoção é lógica e
-  se torna definitiva quando o arquivo é gravado. A base de exemplo contém 123 aparelhos reais,
-  lançados entre 1892 e 2025.
+  Este relatório descreve um sistema de cadastro de telefones e smartphones em C++. Os registros
+  ficam em um arquivo-texto e são carregados em um vetor dinâmico que começa com 40 posições e
+  cresce de 10 em 10. Os aparelhos podem ser listados, buscados por cinco campos, inseridos,
+  alterados e removidos logicamente. A base de exemplo contém 123 aparelhos reais.
 \end{resumo}
 
 \section{Introdução}
@@ -50,12 +43,9 @@ Rua Augusto Corrêa, 01, Guamá -- 66075-110 -- Belém -- PA -- Brasil}
 Este relatório apresenta o sistema de cadastro desenvolvido no Projeto Prático 1 da disciplina
 Programação de Computadores I. O tema da equipe é \textit{telefones e smartphones}, e cada item
 cadastrado possui cinco informações: identificador, nome ou código, fabricante, ano de criação e
-descrição. O programa, escrito em C++, carrega os dados de um arquivo-texto para um vetor alocado
-dinamicamente e permite listar, buscar, inserir, alterar e remover aparelhos, gravando as
-alterações de volta no arquivo. A base de exemplo entregue contém 123 aparelhos reais, do telefone
+descrição. A base de exemplo entregue contém 123 aparelhos reais, do telefone
 de mesa Skeleton, da Ericsson (1892), ao Galaxy S25 Ultra, da Samsung (2025). O código usa apenas
-a biblioteca padrão e os conteúdos vistos em aula \cite{kawasaki:26}: registros, ponteiros,
-alocação dinâmica, manipulação de strings e de arquivos, modularização e estruturas de controle.
+a biblioteca padrão e os conteúdos vistos em aula \cite{kawasaki:26}.
 
 \section{Estruturas Utilizadas e Lógica do Programa}
 
@@ -85,8 +75,7 @@ alocação dinâmica, manipulação de strings e de arquivos, modularização e 
   \item \textbf{Leitura e gravação do arquivo.} Na leitura, o arquivo é percorrido linha a linha.
   Linhas vazias e linhas iniciadas por \# são ignoradas; as demais são divididas nos cinco campos
   pelo ponto e vírgula, e os campos numéricos são convertidos e validados (identificador positivo
-  e não repetido, ano entre 1876 e 2026). Uma linha fora desse formato é descartada com um aviso
-  que informa o seu número, sem interromper o carregamento. Na gravação, o arquivo é reescrito por
+  e não repetido, ano entre 1876 e 2026). Linhas fora desse formato são descartadas com um aviso. Na gravação, o arquivo é reescrito por
   completo, com o cabeçalho e um aparelho por linha, na ordem do vetor.
 
   \item \textbf{Buscas.} Há um subprograma de busca para cada campo: por identificador (busca
@@ -96,9 +85,8 @@ alocação dinâmica, manipulação de strings e de arquivos, modularização e 
 
   \item \textbf{Exibição.} É possível mostrar todo o cadastro ou um trecho informado pelas
   posições inicial e final (por exemplo, do 10º ao 20º aparelho), sempre na ordem de
-  armazenamento. Cada aparelho ocupa duas linhas: a primeira traz a posição, o nome, o fabricante, o ano
-  e o identificador, separados por barras verticais, e a segunda traz a descrição. A listagem pausa a
-  cada dez aparelhos.
+  armazenamento. Cada aparelho ocupa duas linhas (dados principais e descrição), e a
+  listagem pausa a cada dez aparelhos.
 
   \item \textbf{Entrada de dados e organização do código.} Toda entrada do teclado é lida como
   uma linha de texto e só depois convertida e validada; textos vazios, longos demais ou com ponto
@@ -106,11 +94,9 @@ alocação dinâmica, manipulação de strings e de arquivos, modularização e 
   menu principal usa \textit{do-while} com \textit{switch}, e o \textit{break} aparece somente nos
   casos do \textit{switch}.
 
-  \item \textbf{Recursos adicionais.} Além do solicitado, o sistema permite alterar os dados de um
-  aparelho (ENTER mantém o valor atual), restaurar aparelhos removidos e consultar estatísticas
-  (ocupação do vetor, aparelho mais antigo e mais recente, quantidade por fabricante). Inserções,
-  alterações e remoções pedem confirmação, o menu avisa quando há alterações não gravadas e, ao
-  sair, o programa pergunta se elas devem ser gravadas.
+  \item \textbf{Recursos adicionais.} O sistema também permite alterar um aparelho, restaurar
+  removidos e ver estatísticas; as operações pedem confirmação, e o menu avisa quando há
+  alterações não gravadas.
 \end{itemize}
 
 \section{Ordem dos Dados no Arquivo}
@@ -118,8 +104,7 @@ alocação dinâmica, manipulação de strings e de arquivos, modularização e 
 Os dados ficam no arquivo-texto \texttt{telefones.csv}, codificado em UTF-8. A primeira linha é
 um cabeçalho iniciado por \#, que descreve os campos; cada linha seguinte guarda um aparelho, com
 os campos separados por ponto e vírgula e sempre na ordem da Tabela~\ref{tab:campos}. O ponto e
-vírgula foi escolhido como separador porque as descrições contêm vírgulas. Os aparelhos aparecem
-na ordem em que foram cadastrados, e novos registros entram no final. Os limites de tamanho da
+vírgula foi escolhido como separador porque as descrições contêm vírgulas. Os limites de tamanho da
 Tabela~\ref{tab:campos} são verificados na digitação e contados em bytes, de modo que uma letra
 acentuada conta como dois.
 
@@ -153,16 +138,13 @@ O trecho a seguir mostra o cabeçalho e duas linhas do arquivo de exemplo:
 
 Entre os acertos, destacamos a definição do registro e do vetor dinâmico logo no início, o que
 organizou o restante do código em torno deles, e a remoção lógica, simples de implementar e que
-permitiu oferecer a restauração quase sem custo. Também foi acertada a decisão de testar cada
-recurso separadamente: inserções até forçar um novo redimensionamento (de 130 para 140 posições),
-remoção seguida de gravação, arquivo inexistente, linhas inválidas e verificação de vazamentos de
-memória com a ferramenta \textit{valgrind}, que não apontou erros.
+permitiu oferecer a restauração quase sem custo. Também acertamos ao testar cada recurso
+separadamente: redimensionamento, remoção seguida de gravação, arquivo inexistente e linhas
+inválidas.
 
-Os principais erros e dificuldades foram: (a) a mistura da leitura de valores isolados com
-a leitura de linhas inteiras fazia o programa pular campos por causa da quebra de linha que sobrava no fluxo,
-e uma letra digitada em um campo numérico deixava a leitura em estado de erro, repetindo o menu
-sem parar; a solução foi ler toda entrada como texto e converter os números com uma função
-própria; (b) um arquivo salvo no Windows deixava um caractere de retorno de carro no fim de cada linha, que
+Os principais erros e dificuldades foram: (a) misturar a leitura de valores isolados com a de
+linhas inteiras fazia o programa pular campos, e uma letra em um campo numérico travava o menu;
+a solução foi ler toda entrada como texto e converter os números com uma função própria; (b) um arquivo salvo no Windows deixava um caractere de retorno de carro no fim de cada linha, que
 passou a ser removido junto com os espaços das extremidades; (c) uma primeira versão da busca por
 identificador acessava uma posição além do fim do vetor quando o elemento não existia, o que foi
 corrigido colocando todas as condições de parada no próprio laço.
@@ -178,14 +160,9 @@ produzido com auxílio da IA e se responsabiliza por ele.
 
 \section{Conclusão}
 
-O sistema atende a todos os requisitos do enunciado: armazenamento em arquivo-texto, carga em
-vetor dinâmico com capacidade inicial de 40 posições e acréscimos de 10, inserção no final do
-vetor, remoção lógica com exclusão definitiva na gravação, opção de gravar as alterações antes de
-sair, cinco formas de busca, cada uma em seu próprio subprograma, e exibição do cadastro inteiro
-ou de um trecho na ordem de armazenamento. O programa compila sem avisos com o g++,
+O sistema atende a todos os requisitos do enunciado, descritos na Seção 2. O programa compila sem avisos com o g++,
 carrega os 123 aparelhos da base de exemplo e passou nos testes descritos acima. O trabalho
-consolidou, na prática, o uso de ponteiros, alocação dinâmica, registros e arquivos, e mostrou a
-importância de validar as entradas para que o sistema seja confiável.
+consolidou o uso de ponteiros, alocação dinâmica, registros e arquivos.
 
 \begin{thebibliography}{}
 
