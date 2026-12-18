@@ -15,25 +15,14 @@
 #include <algorithm>
 using namespace std;
 
-const string NOME_ARQUIVO = "telefones.csv";
-const string CABECALHO_ARQUIVO = "# identificador;nome ou código;fabricante;ano de criação;descrição";
+const string ARQUIVO = "telefones.csv";
+const string CABECALHO = "# identificador;nome ou código;fabricante;ano de criação;descrição";
 const char SEPARADOR = ';';
-const int TOTAL_CAMPOS = 5;
-const int CAPACIDADE_INICIAL = 40;
-const int INCREMENTO = 10;
-const int ANO_MINIMO = 1876;
-const int ANO_MAXIMO = 2026;
-const int MAXIMO_DIGITOS = 9;
-const int MAIOR_IDENTIFICADOR = 999999999;
-const int LARGURA_TELA = 80;
-const int LARGURA_NUMERO = 4;
-const int RECUO_DESCRICAO = 2 * (LARGURA_NUMERO + 2);
-const int LIMITE_NOME = 28;
-const int LIMITE_FABRICANTE = 20;
-const int LIMITE_DESCRICAO = LARGURA_TELA - RECUO_DESCRICAO;
-const int ITENS_POR_PAGINA = 10;
-const int PRIMEIRO_BYTE_CONTINUACAO_UTF8 = 128;
-const int ULTIMO_BYTE_CONTINUACAO_UTF8 = 191;
+const int CAPACIDADE_INICIAL = 40, INCREMENTO = 10;
+const int ANO_MINIMO = 1876, ANO_MAXIMO = 2026, MAIOR_ID = 999999999;
+const int LARGURA = 80, COLUNA_NUMERO = 6, RECUO = 12;
+const int LIMITE_NOME = 28, LIMITE_FABRICANTE = 20, LIMITE_DESCRICAO = LARGURA - RECUO;
+const int POR_PAGINA = 10;
 
 struct telefone {
     int identificador;
@@ -43,487 +32,357 @@ struct telefone {
     string descricao;
 };
 
-void desenharLinha(int quantidade, char simbolo) {
-    for (int i = 0; i < quantidade; i++) {
-        cout << simbolo;
-    }
-    cout << endl;
+// ---------- Textos e tela ----------
+void desenharLinha (char simbolo) {
+    cout << string(LARGURA, simbolo) << endl;
 }
-
-int contarCaracteres(string texto) {
+// Em UTF-8, letras acentuadas ocupam 2 bytes. Os bytes de continuação (128 a 191)
+// não são contados, para que nomes com acento fiquem alinhados na tabela.
+int contarCaracteres (string texto) {
     int total = 0;
-    int codigo;
     for (int i = 0; i < (int) texto.size(); i++) {
-        codigo = (unsigned char) texto[i];
-        if ((codigo < PRIMEIRO_BYTE_CONTINUACAO_UTF8) or (codigo > ULTIMO_BYTE_CONTINUACAO_UTF8)) {
+        int codigo = (unsigned char) texto[i];
+        if (codigo < 128 or codigo > 191)
             total++;
-        }
     }
     return total;
 }
-
-int contarDigitos(int numero) {
-    int digitos = 1;
-    if (numero >= 10) {
-        digitos = 1 + contarDigitos(numero / 10);
-    }
-    return digitos;
+int contarDigitos (int numero) {
+    if (numero < 10)
+        return 1;
+    return 1 + contarDigitos(numero / 10);
 }
-
-void imprimirColuna(string texto, int largura) {
-    cout << texto;
-    for (int i = contarCaracteres(texto); i < largura; i++) {
-        cout << ' ';
-    }
+void imprimirColuna (string texto, int largura) {
+    cout << texto << string(max(0, largura - contarCaracteres(texto)), ' ');
 }
-
-void imprimirNumero(int numero, int largura) {
-    for (int i = contarDigitos(numero); i < largura; i++) {
-        cout << ' ';
-    }
-    cout << numero;
+void imprimirNumero (int numero, int largura) {
+    cout << string(max(0, largura - contarDigitos(numero)), ' ') << numero;
 }
-
-void imprimirTitulo(string titulo) {
+void imprimirTitulo (string titulo) {
     cout << endl;
-    desenharLinha(LARGURA_TELA, '=');
-    imprimirColuna("", (LARGURA_TELA - contarCaracteres(titulo)) / 2);
+    desenharLinha('=');
+    imprimirColuna("", (LARGURA - contarCaracteres(titulo)) / 2);
     cout << titulo << endl;
-    desenharLinha(LARGURA_TELA, '=');
+    desenharLinha('=');
 }
-
-bool ehEspaco(char caractere) {
-    return (caractere == ' ') or (caractere == '\t') or (caractere == '\r');
-}
-
-string removerEspacosExtremos(string texto) {
-    int inicio = 0;
-    int fim = (int) texto.size() - 1;
-    while ((inicio <= fim) and ehEspaco(texto[inicio])) {
+// Remove espaços, tabulações e o '\r' deixado por arquivos salvos no Windows.
+string limpar (string texto) {
+    int inicio = 0, fim = (int) texto.size() - 1;
+    while (inicio <= fim and (texto[inicio] == ' ' or texto[inicio] == '\t' or texto[inicio] == '\r'))
         inicio++;
-    }
-    while ((fim >= inicio) and ehEspaco(texto[fim])) {
+    while (fim >= inicio and (texto[fim] == ' ' or texto[fim] == '\t' or texto[fim] == '\r'))
         fim--;
-    }
     return texto.substr(inicio, fim - inicio + 1);
 }
-
-string converterMinusculas(string texto) {
-    for (int i = 0; i < (int) texto.size(); i++) {
-        if ((texto[i] >= 'A') and (texto[i] <= 'Z')) {
+string minusculas (string texto) {
+    for (int i = 0; i < (int) texto.size(); i++)
+        if (texto[i] >= 'A' and texto[i] <= 'Z')
             texto[i] = texto[i] - 'A' + 'a';
-        }
-    }
     return texto;
 }
-
-bool contemTrecho(string texto, string trecho) {
-    return converterMinusculas(texto).find(converterMinusculas(trecho)) != string::npos;
+bool contemTrecho (string texto, string trecho) {
+    return minusculas(texto).find(minusculas(trecho)) != string::npos;
 }
-
-bool converterInteiro(string texto, int &valor) {
-    bool valido = !texto.empty() and ((int) texto.size() <= MAXIMO_DIGITOS);
-    int i = 0;
+// Converte sem usar cin >> numero: uma letra digitada não deixa o cin em estado de erro.
+bool converterInteiro (string texto, int &valor) {
+    bool valido = !texto.empty() and texto.size() <= 9;
     valor = 0;
-    while (valido and (i < (int) texto.size())) {
-        if ((texto[i] >= '0') and (texto[i] <= '9')) {
-            valor = valor * 10 + (texto[i] - '0');
-        } else {
-            valido = false;
-        }
-        i++;
+    for (int i = 0; valido and i < (int) texto.size(); i++) {
+        valido = texto[i] >= '0' and texto[i] <= '9';
+        valor = valor * 10 + (texto[i] - '0');
     }
     return valido;
 }
 
-string lerTexto(string mensagem, int limite, bool aceitaVazio) {
+// ---------- Leitura do teclado (sempre uma linha inteira) ----------
+string lerTexto (string mensagem, int limite, bool aceitaVazio) {
     string entrada;
     bool valido = false;
     do {
         cout << mensagem;
         getline(cin, entrada);
-        entrada = removerEspacosExtremos(entrada);
-        if (entrada.empty() and !aceitaVazio) {
+        entrada = limpar(entrada);
+        if (entrada.empty() and !aceitaVazio)
             cout << "  O campo não pode ficar vazio." << endl;
-        } else if (entrada.find(SEPARADOR) != string::npos) {
-            cout << "  O caractere " << SEPARADOR << " não é permitido, pois separa os campos no arquivo." << endl;
-        } else if (contarCaracteres(entrada) > limite) {
+        else if (entrada.find(SEPARADOR) != string::npos)
+            cout << "  O caractere ; não é permitido, pois separa os campos no arquivo." << endl;
+        else if (contarCaracteres(entrada) > limite)
             cout << "  Texto muito longo. Use no máximo " << limite << " caracteres." << endl;
-        } else {
+        else
             valido = true;
-        }
     } while (!valido and cin);
     return entrada;
 }
-
-int lerInteiro(string mensagem, int minimo, int maximo, bool aceitaVazio, int valorAtual) {
+// Com aceitaVazio, um ENTER mantém o valorAtual (usado na alteração).
+int lerInteiro (string mensagem, int minimo, int maximo, bool aceitaVazio, int valorAtual) {
     string entrada;
-    int valor = valorAtual;
+    int valor = minimo;
     bool valido = false;
     do {
         cout << mensagem;
         getline(cin, entrada);
-        entrada = removerEspacosExtremos(entrada);
+        entrada = limpar(entrada);
         if (entrada.empty() and aceitaVazio) {
             valor = valorAtual;
             valido = true;
-        } else if (converterInteiro(entrada, valor) and (valor >= minimo) and (valor <= maximo)) {
+        } else if (converterInteiro(entrada, valor) and valor >= minimo and valor <= maximo) {
             valido = true;
         } else {
             cout << "  Valor inválido. Digite um número inteiro entre " << minimo << " e " << maximo << "." << endl;
         }
     } while (!valido and cin);
-    if (!valido) {
+    if (!valido)
         valor = minimo;
-    }
     return valor;
 }
-
-bool lerConfirmacao(string mensagem) {
+bool confirmar (string mensagem) {
     string resposta;
-    bool respostaValida = false;
     do {
         cout << mensagem;
         getline(cin, resposta);
-        resposta = converterMinusculas(removerEspacosExtremos(resposta));
-        if ((resposta == "s") or (resposta == "n")) {
-            respostaValida = true;
-        } else {
+        resposta = minusculas(limpar(resposta));
+        if (resposta != "s" and resposta != "n")
             cout << "  Responda apenas com S (sim) ou N (não)." << endl;
-        }
-    } while (!respostaValida and cin);
+    } while (resposta != "s" and resposta != "n" and cin);
     return resposta == "s";
 }
-
-void pausar() {
+void pausar () {
     string entrada;
     cout << endl << "Pressione ENTER para continuar...";
     getline(cin, entrada);
 }
 
-telefone *aumentarCapacidade(telefone *v, int quantidade, int &capacidade) {
+// ---------- Vetor dinâmico ----------
+telefone *aumentarCapacidade (telefone *v, int quantidade, int &capacidade) {
     telefone *novo = new telefone[capacidade + INCREMENTO];
     copy(v, v + quantidade, novo);
     capacidade += INCREMENTO;
-    delete [] v;
+    delete[] v;
     return novo;
 }
-
-int contarAtivos(telefone *v, int quantidade) {
+telefone *inserirNoFinal (telefone *v, int &quantidade, int &capacidade, telefone registro) {
+    if (quantidade == capacidade)
+        v = aumentarCapacidade(v, quantidade, capacidade);
+    v[quantidade] = registro;
+    quantidade++;
+    return v;
+}
+// Removidos têm identificador negativo e não entram na contagem.
+int contarAtivos (telefone *v, int ate) {
     int ativos = 0;
-    for (int i = 0; i < quantidade; i++) {
-        if (v[i].identificador > 0) {
+    for (int i = 0; i < ate; i++)
+        if (v[i].identificador > 0)
             ativos++;
-        }
-    }
     return ativos;
 }
-
-int calcularOrdem(telefone *v, int posicao) {
+// Posição (1, 2, 3...) do registro entre os ativos, que é o número mostrado na tela.
+int ordem (telefone *v, int posicao) {
     return contarAtivos(v, posicao + 1);
 }
-
-int compactarVetor(telefone *v, int quantidade) {
-    int ativos = 0;
-    for (int i = 0; i < quantidade; i++) {
-        if (v[i].identificador > 0) {
-            v[ativos] = v[i];
-            ativos++;
-        }
-    }
-    return ativos;
-}
-
-int buscarPorIdentificador(telefone *v, int quantidade, int identificador) {
-    int i = 0;
-    int posicao = -1;
-    while ((i < quantidade) and (posicao == -1)) {
-        if (v[i].identificador == identificador) {
+// Busca sequencial com sentinela: para assim que encontra, sem sair do vetor.
+int buscarPorIdentificador (telefone *v, int quantidade, int identificador) {
+    int i = 0, posicao = -1;
+    while (i < quantidade and posicao == -1) {
+        if (v[i].identificador == identificador)
             posicao = i;
-        }
         i++;
     }
     return posicao;
 }
 
-bool separarCampos(string linha, string campos[]) {
-    int campoAtual = 0;
-    for (int i = 0; i < TOTAL_CAMPOS; i++) {
-        campos[i] = "";
+// ---------- Arquivo ----------
+// Divide a linha pelos ';' e valida os 5 campos. Retorna false se a linha estiver fora do formato.
+bool extrairTelefone (string linha, telefone &registro) {
+    string campos[5];
+    int atual = 0;
+    for (int i = 0; i < (int) linha.size(); i++)
+        if (linha[i] == SEPARADOR)
+            atual++;
+        else if (atual < 5)
+            campos[atual] += linha[i];
+    bool valido = atual == 4;
+    for (int i = 0; i < 5; i++) {
+        campos[i] = limpar(campos[i]);
+        valido = valido and !campos[i].empty();
     }
-    for (int i = 0; i < (int) linha.size(); i++) {
-        if (linha[i] == SEPARADOR) {
-            campoAtual++;
-        } else if (campoAtual < TOTAL_CAMPOS) {
-            campos[campoAtual] += linha[i];
-        }
-    }
-    return campoAtual == TOTAL_CAMPOS - 1;
+    registro.nome = campos[1];
+    registro.fabricante = campos[2];
+    registro.descricao = campos[4];
+    return valido and converterInteiro(campos[0], registro.identificador) and registro.identificador > 0 and converterInteiro(campos[3], registro.anoCriacao) and registro.anoCriacao >= ANO_MINIMO and registro.anoCriacao <= ANO_MAXIMO;
 }
-
-bool extrairTelefone(string linha, telefone &registro) {
-    string campos[TOTAL_CAMPOS];
-    bool valido = separarCampos(linha, campos);
-    for (int i = 0; i < TOTAL_CAMPOS; i++) {
-        campos[i] = removerEspacosExtremos(campos[i]);
-        if (campos[i].empty()) {
-            valido = false;
-        }
-    }
-    if (valido) {
-        valido = converterInteiro(campos[0], registro.identificador)
-                 and converterInteiro(campos[3], registro.anoCriacao)
-                 and (registro.identificador > 0)
-                 and (registro.anoCriacao >= ANO_MINIMO)
-                 and (registro.anoCriacao <= ANO_MAXIMO);
-        registro.nome = campos[1];
-        registro.fabricante = campos[2];
-        registro.descricao = campos[4];
-    }
-    return valido;
-}
-
-telefone *carregarArquivo(string nomeArquivo, int &quantidade, int &capacidade, int &proximoIdentificador) {
-    ifstream arquivo(nomeArquivo);
+telefone *carregarArquivo (int &quantidade, int &capacidade, int &proximoId) {
+    ifstream arquivo(ARQUIVO);
     string linha;
     telefone registro;
-    int numeroLinha = 0;
-    int linhasIgnoradas = 0;
-    int redimensionamentos = 0;
+    int numeroLinha = 0, ignoradas = 0;
     telefone *v = new telefone[CAPACIDADE_INICIAL];
     capacidade = CAPACIDADE_INICIAL;
     quantidade = 0;
-    proximoIdentificador = 1;
+    proximoId = 1;
     imprimirTitulo("CADASTRO DE TELEFONES E SMARTPHONES");
-    if (arquivo) {
-        while (getline(arquivo, linha)) {
-            numeroLinha++;
-            linha = removerEspacosExtremos(linha);
-            if (!linha.empty() and (linha[0] != '#')) {
-                if (extrairTelefone(linha, registro)
-                    and (buscarPorIdentificador(v, quantidade, registro.identificador) == -1)) {
-                    if (quantidade == capacidade) {
-                        v = aumentarCapacidade(v, quantidade, capacidade);
-                        redimensionamentos++;
-                    }
-                    v[quantidade] = registro;
-                    quantidade++;
-                    if (registro.identificador >= proximoIdentificador) {
-                        proximoIdentificador = registro.identificador + 1;
-                    }
-                } else {
-                    linhasIgnoradas++;
-                    cout << "  Aviso: linha " << numeroLinha
-                         << " ignorada (formato inválido ou identificador repetido)." << endl;
-                }
+    if (!arquivo) {
+        cout << "  O arquivo " << ARQUIVO << " não foi encontrado." << endl;
+        cout << "  O cadastro começará vazio e o arquivo será criado na primeira gravação." << endl;
+        return v;
+    }
+    while (getline(arquivo, linha)) {
+        numeroLinha++;
+        linha = limpar(linha);
+        // linhas vazias e o cabeçalho (iniciado por #) são ignorados
+        if (!linha.empty() and linha[0] != '#') {
+            if (extrairTelefone(linha, registro) and buscarPorIdentificador(v, quantidade, registro.identificador) == -1) {
+                v = inserirNoFinal(v, quantidade, capacidade, registro);
+                proximoId = max(proximoId, registro.identificador + 1);
+            } else {
+                ignoradas++;
+                cout << "  Aviso: linha " << numeroLinha << " ignorada (formato inválido ou identificador repetido)." << endl;
             }
         }
-        arquivo.close();
-        cout << "  Arquivo de dados ............ " << nomeArquivo << endl;
-        cout << "  Telefones carregados ........ " << quantidade << endl;
-        cout << "  Linhas ignoradas ............ " << linhasIgnoradas << endl;
-        cout << "  Capacidade inicial do vetor . " << CAPACIDADE_INICIAL << " posições" << endl;
-        cout << "  Redimensionamentos .......... " << redimensionamentos
-             << " (+" << INCREMENTO << " posições em cada um)" << endl;
-        cout << "  Capacidade atual do vetor ... " << capacidade << " posições" << endl;
-    } else {
-        cout << "  O arquivo " << nomeArquivo << " não foi encontrado." << endl;
-        cout << "  O cadastro começará vazio e o arquivo será criado na primeira gravação." << endl;
     }
+    cout << "  Arquivo de dados ............ " << ARQUIVO << endl;
+    cout << "  Telefones carregados ........ " << quantidade << endl;
+    cout << "  Linhas ignoradas ............ " << ignoradas << endl;
+    cout << "  Capacidade do vetor ......... " << capacidade << " posições (começa com "
+         << CAPACIDADE_INICIAL << " e cresce de " << INCREMENTO << " em " << INCREMENTO << ")" << endl;
     return v;
 }
-
-bool gravarArquivo(string nomeArquivo, telefone *v, int quantidade) {
-    ofstream arquivo(nomeArquivo);
-    bool sucesso = false;
-    if (arquivo) {
-        arquivo << CABECALHO_ARQUIVO << endl;
-        for (int i = 0; i < quantidade; i++) {
-            if (v[i].identificador > 0) {
-                arquivo << v[i].identificador << SEPARADOR
-                        << v[i].nome << SEPARADOR
-                        << v[i].fabricante << SEPARADOR
-                        << v[i].anoCriacao << SEPARADOR
-                        << v[i].descricao << endl;
-            }
-        }
-        arquivo.close();
-        sucesso = true;
+// Grava só os ativos e compacta o vetor: é aqui que a remoção lógica vira definitiva.
+void gravarArquivo (telefone *v, int &quantidade, bool &pendente) {
+    int removidos = quantidade - contarAtivos(v, quantidade);
+    ofstream arquivo(ARQUIVO);
+    imprimirTitulo("GRAVAR ALTERAÇÕES NO ARQUIVO");
+    if (!arquivo) {
+        cout << "Erro: não foi possível gravar o arquivo " << ARQUIVO << "." << endl;
+        return;
     }
-    return sucesso;
+    arquivo << CABECALHO << endl;
+    int ativos = 0;
+    for (int i = 0; i < quantidade; i++) {
+        if (v[i].identificador > 0) {
+            arquivo << v[i].identificador << SEPARADOR << v[i].nome << SEPARADOR << v[i].fabricante
+                    << SEPARADOR << v[i].anoCriacao << SEPARADOR << v[i].descricao << endl;
+            v[ativos] = v[i];
+            ativos++;
+        }
+    }
+    quantidade = ativos;
+    pendente = false;
+    cout << "Arquivo " << ARQUIVO << " gravado com " << quantidade << " telefone(s)." << endl;
+    if (removidos > 0)
+        cout << removidos << " telefone(s) removido(s) foram apagados definitivamente." << endl;
 }
 
-void imprimirCabecalhoTabela() {
-    desenharLinha(LARGURA_TELA, '-');
-    imprimirColuna("  Nº", LARGURA_NUMERO + 2);
-    imprimirColuna("  ID", LARGURA_NUMERO + 2);
+// ---------- Exibição ----------
+void imprimirCabecalhoTabela () {
+    desenharLinha('-');
+    imprimirColuna("  Nº", COLUNA_NUMERO);
+    imprimirColuna("  ID", COLUNA_NUMERO);
     imprimirColuna("Nome ou código", LIMITE_NOME + 2);
     imprimirColuna("Fabricante", LIMITE_FABRICANTE + 2);
     cout << "Ano" << endl;
-    imprimirColuna("", RECUO_DESCRICAO);
+    imprimirColuna("", RECUO);
     cout << "Descrição" << endl;
-    desenharLinha(LARGURA_TELA, '-');
+    desenharLinha('-');
 }
-
-void imprimirTelefone(telefone registro, int ordem) {
-    imprimirNumero(ordem, LARGURA_NUMERO);
+void imprimirTelefone (telefone registro, int numero) {
+    imprimirNumero(numero, COLUNA_NUMERO - 2);
     cout << "  ";
-    imprimirNumero(registro.identificador, LARGURA_NUMERO);
+    imprimirNumero(registro.identificador, COLUNA_NUMERO - 2);
     cout << "  ";
     imprimirColuna(registro.nome, LIMITE_NOME + 2);
     imprimirColuna(registro.fabricante, LIMITE_FABRICANTE + 2);
     cout << registro.anoCriacao << endl;
-    imprimirColuna("", RECUO_DESCRICAO);
+    imprimirColuna("", RECUO);
     cout << registro.descricao << endl;
 }
-
-void exibirTelefone(telefone *v, int posicao) {
+void exibirTelefone (telefone *v, int posicao) {
     imprimirCabecalhoTabela();
-    imprimirTelefone(v[posicao], calcularOrdem(v, posicao));
-    desenharLinha(LARGURA_TELA, '-');
+    imprimirTelefone(v[posicao], ordem(v, posicao));
+    desenharLinha('-');
 }
-
-void listarIntervalo(telefone *v, int quantidade, int inicio, int fim) {
-    int ordem = 0;
-    int exibidos = 0;
-    int i = 0;
+// Mostra do inicio-ésimo ao fim-ésimo ativo, na ordem do vetor, pausando a cada página.
+void listarIntervalo (telefone *v, int quantidade, int inicio, int fim) {
+    int numero = 0, exibidos = 0, i = 0;
     bool continuar = true;
     string resposta;
     imprimirCabecalhoTabela();
-    while ((i < quantidade) and (ordem < fim) and continuar) {
+    while (i < quantidade and numero < fim and continuar) {
         if (v[i].identificador > 0) {
-            ordem++;
-            if (ordem >= inicio) {
-                imprimirTelefone(v[i], ordem);
+            numero++;
+            if (numero >= inicio) {
+                imprimirTelefone(v[i], numero);
                 exibidos++;
-                if ((exibidos % ITENS_POR_PAGINA == 0) and (ordem < fim)) {
-                    desenharLinha(LARGURA_TELA, '-');
-                    cout << "Exibidos " << exibidos << " de " << fim - inicio + 1
-                         << ". ENTER para continuar ou S para parar: ";
+                if (exibidos % POR_PAGINA == 0 and numero < fim) {
+                    desenharLinha('-');
+                    cout << "Exibidos " << exibidos << " de " << fim - inicio + 1 << ". ENTER para continuar ou S para parar: ";
                     getline(cin, resposta);
-                    if ((converterMinusculas(resposta) == "s") or !cin) {
-                        continuar = false;
-                    } else {
+                    continuar = minusculas(resposta) != "s" and cin;
+                    if (continuar)
                         imprimirCabecalhoTabela();
-                    }
                 }
             }
         }
         i++;
     }
-    desenharLinha(LARGURA_TELA, '-');
+    desenharLinha('-');
     cout << exibidos << " telefone(s) exibido(s)." << endl;
 }
-
-void mostrarTodos(telefone *v, int quantidade) {
+void mostrarCadastro (telefone *v, int quantidade, bool apenasTrecho) {
     int ativos = contarAtivos(v, quantidade);
-    imprimirTitulo("TODOS OS TELEFONES CADASTRADOS");
+    if (apenasTrecho)
+        imprimirTitulo("MOSTRAR UM TRECHO DO CADASTRO");
+    else
+        imprimirTitulo("TODOS OS TELEFONES CADASTRADOS");
     if (ativos == 0) {
         cout << "Não há telefones cadastrados." << endl;
-    } else {
+    } else if (!apenasTrecho) {
         listarIntervalo(v, quantidade, 1, ativos);
-    }
-}
-
-void mostrarTrecho(telefone *v, int quantidade) {
-    int ativos = contarAtivos(v, quantidade);
-    int inicio, fim;
-    imprimirTitulo("MOSTRAR UM TRECHO DO CADASTRO");
-    if (ativos == 0) {
-        cout << "Não há telefones cadastrados." << endl;
     } else {
-        cout << "Há " << ativos << " telefone(s), numerados de 1 a " << ativos
-             << " na ordem em que estão armazenados." << endl;
-        inicio = lerInteiro("Posição inicial: ", 1, ativos, false, 0);
-        fim = lerInteiro("Posição final: ", inicio, ativos, false, 0);
+        cout << "Há " << ativos << " telefone(s), numerados de 1 a " << ativos << " na ordem em que estão armazenados." << endl;
+        int inicio = lerInteiro("Posição inicial: ", 1, ativos, false, 0);
+        int fim = lerInteiro("Posição final: ", inicio, ativos, false, 0);
         listarIntervalo(v, quantidade, inicio, fim);
     }
 }
 
-void informarResultado(int encontrados) {
-    if (encontrados == 0) {
-        cout << "Nenhum telefone encontrado." << endl;
-    } else {
-        desenharLinha(LARGURA_TELA, '-');
-        cout << encontrados << " telefone(s) encontrado(s)." << endl;
-    }
+// ---------- Buscas (um subprograma por campo) ----------
+// Usado pelas buscas: mostra o registro encontrado, com o cabeçalho antes do primeiro.
+void exibirEncontrado (telefone *v, int posicao, int &encontrados) {
+    if (encontrados == 0)
+        imprimirCabecalhoTabela();
+    imprimirTelefone(v[posicao], ordem(v, posicao));
+    encontrados++;
 }
-
-int buscarPorNome(telefone *v, int quantidade, string trecho) {
+int buscarPorNome (telefone *v, int quantidade, string trecho) {
     int encontrados = 0;
-    int ordem = 0;
-    for (int i = 0; i < quantidade; i++) {
-        if (v[i].identificador > 0) {
-            ordem++;
-            if (contemTrecho(v[i].nome, trecho)) {
-                if (encontrados == 0) {
-                    imprimirCabecalhoTabela();
-                }
-                imprimirTelefone(v[i], ordem);
-                encontrados++;
-            }
-        }
-    }
+    for (int i = 0; i < quantidade; i++)
+        if (v[i].identificador > 0 and contemTrecho(v[i].nome, trecho))
+            exibirEncontrado(v, i, encontrados);
     return encontrados;
 }
-
-int buscarPorFabricante(telefone *v, int quantidade, string trecho) {
+int buscarPorFabricante (telefone *v, int quantidade, string trecho) {
     int encontrados = 0;
-    int ordem = 0;
-    for (int i = 0; i < quantidade; i++) {
-        if (v[i].identificador > 0) {
-            ordem++;
-            if (contemTrecho(v[i].fabricante, trecho)) {
-                if (encontrados == 0) {
-                    imprimirCabecalhoTabela();
-                }
-                imprimirTelefone(v[i], ordem);
-                encontrados++;
-            }
-        }
-    }
+    for (int i = 0; i < quantidade; i++)
+        if (v[i].identificador > 0 and contemTrecho(v[i].fabricante, trecho))
+            exibirEncontrado(v, i, encontrados);
     return encontrados;
 }
-
-int buscarPorAno(telefone *v, int quantidade, int anoInicial, int anoFinal) {
+int buscarPorAno (telefone *v, int quantidade, int anoInicial, int anoFinal) {
     int encontrados = 0;
-    int ordem = 0;
-    for (int i = 0; i < quantidade; i++) {
-        if (v[i].identificador > 0) {
-            ordem++;
-            if ((v[i].anoCriacao >= anoInicial) and (v[i].anoCriacao <= anoFinal)) {
-                if (encontrados == 0) {
-                    imprimirCabecalhoTabela();
-                }
-                imprimirTelefone(v[i], ordem);
-                encontrados++;
-            }
-        }
-    }
+    for (int i = 0; i < quantidade; i++)
+        if (v[i].identificador > 0 and v[i].anoCriacao >= anoInicial and v[i].anoCriacao <= anoFinal)
+            exibirEncontrado(v, i, encontrados);
     return encontrados;
 }
-
-int buscarPorDescricao(telefone *v, int quantidade, string palavraChave) {
+int buscarPorDescricao (telefone *v, int quantidade, string palavra) {
     int encontrados = 0;
-    int ordem = 0;
-    for (int i = 0; i < quantidade; i++) {
-        if (v[i].identificador > 0) {
-            ordem++;
-            if (contemTrecho(v[i].descricao, palavraChave)) {
-                if (encontrados == 0) {
-                    imprimirCabecalhoTabela();
-                }
-                imprimirTelefone(v[i], ordem);
-                encontrados++;
-            }
-        }
-    }
+    for (int i = 0; i < quantidade; i++)
+        if (v[i].identificador > 0 and contemTrecho(v[i].descricao, palavra))
+            exibirEncontrado(v, i, encontrados);
     return encontrados;
 }
-
-void menuBusca(telefone *v, int quantidade) {
-    int opcao, identificador, posicao, anoInicial, anoFinal;
-    string trecho;
+void menuBusca (telefone *v, int quantidade) {
+    int encontrados = -1, posicao, anoInicial;
     imprimirTitulo("BUSCAR TELEFONE");
     cout << "  [1] Por identificador" << endl;
     cout << "  [2] Por nome ou código (completo ou parte dele)" << endl;
@@ -531,43 +390,42 @@ void menuBusca(telefone *v, int quantidade) {
     cout << "  [4] Por intervalo de ano de criação" << endl;
     cout << "  [5] Por palavra-chave na descrição" << endl;
     cout << "  [0] Voltar ao menu principal" << endl;
-    desenharLinha(LARGURA_TELA, '-');
-    opcao = lerInteiro("Escolha o tipo de busca: ", 0, 5, false, 0);
-    switch (opcao) {
+    desenharLinha('-');
+    switch (lerInteiro("Escolha o tipo de busca: ", 0, 5, false, 0)) {
         case 1:
-            identificador = lerInteiro("Identificador: ", 1, MAIOR_IDENTIFICADOR, false, 0);
-            posicao = buscarPorIdentificador(v, quantidade, identificador);
-            if (posicao == -1) {
+            posicao = buscarPorIdentificador(v, quantidade, lerInteiro("Identificador: ", 1, MAIOR_ID, false, 0));
+            if (posicao == -1)
                 cout << "Nenhum telefone ativo possui esse identificador." << endl;
-            } else {
+            else
                 exibirTelefone(v, posicao);
-            }
             break;
         case 2:
-            trecho = lerTexto("Nome ou código: ", LIMITE_NOME, false);
-            informarResultado(buscarPorNome(v, quantidade, trecho));
+            encontrados = buscarPorNome(v, quantidade, lerTexto("Nome ou código: ", LIMITE_NOME, false));
             break;
         case 3:
-            trecho = lerTexto("Fabricante: ", LIMITE_FABRICANTE, false);
-            informarResultado(buscarPorFabricante(v, quantidade, trecho));
+            encontrados = buscarPorFabricante(v, quantidade, lerTexto("Fabricante: ", LIMITE_FABRICANTE, false));
             break;
         case 4:
             anoInicial = lerInteiro("Ano inicial: ", ANO_MINIMO, ANO_MAXIMO, false, 0);
-            anoFinal = lerInteiro("Ano final: ", anoInicial, ANO_MAXIMO, false, 0);
-            informarResultado(buscarPorAno(v, quantidade, anoInicial, anoFinal));
+            encontrados = buscarPorAno(v, quantidade, anoInicial, lerInteiro("Ano final: ", anoInicial, ANO_MAXIMO, false, 0));
             break;
         case 5:
-            trecho = lerTexto("Palavra-chave: ", LIMITE_DESCRICAO, false);
-            informarResultado(buscarPorDescricao(v, quantidade, trecho));
+            encontrados = buscarPorDescricao(v, quantidade, lerTexto("Palavra-chave: ", LIMITE_DESCRICAO, false));
             break;
+    }
+    if (encontrados == 0) {
+        cout << "Nenhum telefone encontrado." << endl;
+    } else if (encontrados > 0) {
+        desenharLinha('-');
+        cout << encontrados << " telefone(s) encontrado(s)." << endl;
     }
 }
 
-telefone *inserirTelefone(telefone *v, int &quantidade, int &capacidade,
-                          int &proximoIdentificador, bool &alteracoesPendentes) {
+// ---------- Inserir, alterar, remover e restaurar ----------
+telefone *inserirTelefone (telefone *v, int &quantidade, int &capacidade, int &proximoId, bool &pendente) {
     telefone novo;
     imprimirTitulo("INSERIR NOVO TELEFONE");
-    novo.identificador = proximoIdentificador;
+    novo.identificador = proximoId;
     cout << "Identificador gerado automaticamente: " << novo.identificador << endl;
     novo.nome = lerTexto("Nome ou código: ", LIMITE_NOME, false);
     novo.fabricante = lerTexto("Fabricante: ", LIMITE_FABRICANTE, false);
@@ -575,278 +433,215 @@ telefone *inserirTelefone(telefone *v, int &quantidade, int &capacidade,
     novo.descricao = lerTexto("Descrição: ", LIMITE_DESCRICAO, false);
     imprimirCabecalhoTabela();
     imprimirTelefone(novo, contarAtivos(v, quantidade) + 1);
-    desenharLinha(LARGURA_TELA, '-');
-    if (lerConfirmacao("Confirma o cadastro? (S/N): ")) {
-        if (quantidade == capacidade) {
-            cout << "Vetor cheio: capacidade ampliada de " << capacidade;
-            v = aumentarCapacidade(v, quantidade, capacidade);
-            cout << " para " << capacidade << " posições." << endl;
-        }
-        v[quantidade] = novo;
-        quantidade++;
-        proximoIdentificador++;
-        alteracoesPendentes = true;
+    desenharLinha('-');
+    if (confirmar("Confirma o cadastro? (S/N): ")) {
+        int capacidadeAntes = capacidade;
+        v = inserirNoFinal(v, quantidade, capacidade, novo);
+        if (capacidade != capacidadeAntes)
+            cout << "Vetor cheio: capacidade ampliada de " << capacidadeAntes << " para " << capacidade << " posições." << endl;
+        proximoId++;
+        pendente = true;
         cout << "Telefone inserido no final do cadastro." << endl;
     } else {
         cout << "Cadastro cancelado." << endl;
     }
     return v;
 }
-
-void alterarTelefone(telefone *v, int quantidade, bool &alteracoesPendentes) {
-    int identificador, posicao;
-    string texto;
-    telefone alterado;
+// Pede o identificador de um telefone ativo e mostra o registro. Retorna -1 se não existir.
+int escolherTelefone (telefone *v, int quantidade) {
+    int posicao = buscarPorIdentificador(v, quantidade, lerInteiro("Identificador do telefone: ", 1, MAIOR_ID, false, 0));
+    if (posicao == -1)
+        cout << "Nenhum telefone ativo possui esse identificador." << endl;
+    else
+        exibirTelefone(v, posicao);
+    return posicao;
+}
+// Lê um texto novo; com ENTER, mantém o atual.
+string manterOuTrocar (string mensagem, int limite, string atual) {
+    string texto = lerTexto(mensagem, limite, true);
+    if (texto.empty())
+        return atual;
+    return texto;
+}
+void alterarTelefone (telefone *v, int quantidade, bool &pendente) {
     imprimirTitulo("ALTERAR DADOS DE UM TELEFONE");
-    identificador = lerInteiro("Identificador do telefone: ", 1, MAIOR_IDENTIFICADOR, false, 0);
-    posicao = buscarPorIdentificador(v, quantidade, identificador);
-    if (posicao == -1) {
-        cout << "Nenhum telefone ativo possui esse identificador." << endl;
+    int posicao = escolherTelefone(v, quantidade);
+    if (posicao == -1)
+        return;
+    telefone alterado = v[posicao];
+    cout << "Digite os novos dados ou apenas ENTER para manter o valor atual." << endl;
+    alterado.nome = manterOuTrocar("Nome ou código: ", LIMITE_NOME, alterado.nome);
+    alterado.fabricante = manterOuTrocar("Fabricante: ", LIMITE_FABRICANTE, alterado.fabricante);
+    alterado.anoCriacao = lerInteiro("Ano de criação: ", ANO_MINIMO, ANO_MAXIMO, true, alterado.anoCriacao);
+    alterado.descricao = manterOuTrocar("Descrição: ", LIMITE_DESCRICAO, alterado.descricao);
+    cout << endl << "Dados após a alteração:" << endl;
+    imprimirCabecalhoTabela();
+    imprimirTelefone(alterado, ordem(v, posicao));
+    desenharLinha('-');
+    if (confirmar("Confirma a alteração? (S/N): ")) {
+        v[posicao] = alterado;
+        pendente = true;
+        cout << "Dados alterados com sucesso." << endl;
     } else {
-        exibirTelefone(v, posicao);
-        alterado = v[posicao];
-        cout << "Digite os novos dados ou apenas ENTER para manter o valor atual." << endl;
-        texto = lerTexto("Nome ou código: ", LIMITE_NOME, true);
-        if (!texto.empty()) {
-            alterado.nome = texto;
-        }
-        texto = lerTexto("Fabricante: ", LIMITE_FABRICANTE, true);
-        if (!texto.empty()) {
-            alterado.fabricante = texto;
-        }
-        alterado.anoCriacao = lerInteiro("Ano de criação: ", ANO_MINIMO, ANO_MAXIMO, true, alterado.anoCriacao);
-        texto = lerTexto("Descrição: ", LIMITE_DESCRICAO, true);
-        if (!texto.empty()) {
-            alterado.descricao = texto;
-        }
-        cout << endl << "Dados após a alteração:" << endl;
-        imprimirCabecalhoTabela();
-        imprimirTelefone(alterado, calcularOrdem(v, posicao));
-        desenharLinha(LARGURA_TELA, '-');
-        if (lerConfirmacao("Confirma a alteração? (S/N): ")) {
-            v[posicao] = alterado;
-            alteracoesPendentes = true;
-            cout << "Dados alterados com sucesso." << endl;
-        } else {
-            cout << "Alteração cancelada." << endl;
-        }
+        cout << "Alteração cancelada." << endl;
     }
 }
-
-void removerTelefone(telefone *v, int quantidade, bool &alteracoesPendentes) {
-    int identificador, posicao;
+// Remoção lógica: o identificador fica negativo até a próxima gravação.
+void removerTelefone (telefone *v, int quantidade, bool &pendente) {
     imprimirTitulo("REMOVER TELEFONE");
-    identificador = lerInteiro("Identificador do telefone: ", 1, MAIOR_IDENTIFICADOR, false, 0);
-    posicao = buscarPorIdentificador(v, quantidade, identificador);
-    if (posicao == -1) {
-        cout << "Nenhum telefone ativo possui esse identificador." << endl;
+    int posicao = escolherTelefone(v, quantidade);
+    if (posicao == -1)
+        return;
+    if (confirmar("Confirma a remoção? (S/N): ")) {
+        v[posicao].identificador = -v[posicao].identificador;
+        pendente = true;
+        cout << "Telefone marcado como removido." << endl;
+        cout << "Ele será apagado definitivamente na próxima gravação do arquivo." << endl;
     } else {
-        exibirTelefone(v, posicao);
-        if (lerConfirmacao("Confirma a remoção? (S/N): ")) {
-            v[posicao].identificador = -v[posicao].identificador;
-            alteracoesPendentes = true;
-            cout << "Telefone marcado como removido." << endl;
-            cout << "Ele será apagado definitivamente na próxima gravação do arquivo." << endl;
-        } else {
-            cout << "Remoção cancelada." << endl;
-        }
+        cout << "Remoção cancelada." << endl;
     }
 }
-
-void restaurarTelefone(telefone *v, int quantidade) {
-    int removidos = 0;
-    int identificador, posicao;
+void restaurarTelefone (telefone *v, int quantidade) {
+    int removidos = quantidade - contarAtivos(v, quantidade);
     imprimirTitulo("RESTAURAR TELEFONE REMOVIDO");
+    if (removidos == 0) {
+        cout << "Não há telefones removidos aguardando gravação." << endl;
+        return;
+    }
+    cout << "Telefones removidos que ainda não foram apagados do arquivo:" << endl;
     for (int i = 0; i < quantidade; i++) {
         if (v[i].identificador < 0) {
-            if (removidos == 0) {
-                cout << "Telefones removidos que ainda não foram apagados do arquivo:" << endl;
-            }
-            removidos++;
             cout << "  ID ";
-            imprimirNumero(-v[i].identificador, LARGURA_NUMERO);
+            imprimirNumero(-v[i].identificador, 4);
             cout << "  " << v[i].nome << " (" << v[i].fabricante << ", " << v[i].anoCriacao << ")" << endl;
         }
     }
-    if (removidos == 0) {
-        cout << "Não há telefones removidos aguardando gravação." << endl;
+    int identificador = lerInteiro("Identificador do telefone a restaurar: ", 1, MAIOR_ID, false, 0);
+    int posicao = buscarPorIdentificador(v, quantidade, -identificador);
+    if (posicao == -1) {
+        cout << "Esse identificador não está na lista de removidos." << endl;
     } else {
-        identificador = lerInteiro("Identificador do telefone a restaurar: ", 1, MAIOR_IDENTIFICADOR, false, 0);
-        posicao = buscarPorIdentificador(v, quantidade, -identificador);
-        if (posicao == -1) {
-            cout << "Esse identificador não está na lista de removidos." << endl;
-        } else {
-            v[posicao].identificador = identificador;
-            cout << "Telefone restaurado na mesma posição em que estava." << endl;
-        }
+        v[posicao].identificador = identificador;
+        cout << "Telefone restaurado na mesma posição em que estava." << endl;
     }
 }
 
-bool mesmoFabricante(telefone primeiro, telefone segundo) {
-    return converterMinusculas(primeiro.fabricante) == converterMinusculas(segundo.fabricante);
+// ---------- Estatísticas ----------
+void imprimirEstatistica (string rotulo, int valor) {
+    imprimirColuna("  " + rotulo, 40);
+    cout << valor << endl;
 }
-
-bool fabricanteJaContado(telefone *v, int posicao) {
-    bool encontrado = false;
-    int i = 0;
-    while ((i < posicao) and !encontrado) {
-        if ((v[i].identificador > 0) and mesmoFabricante(v[i], v[posicao])) {
-            encontrado = true;
-        }
-        i++;
-    }
-    return encontrado;
-}
-
-int contarPorFabricante(telefone *v, int quantidade, int posicao) {
-    int total = 0;
-    for (int i = posicao; i < quantidade; i++) {
-        if ((v[i].identificador > 0) and mesmoFabricante(v[i], v[posicao])) {
-            total++;
-        }
-    }
-    return total;
-}
-
-void mostrarEstatisticas(telefone *v, int quantidade, int capacidade, int proximoIdentificador) {
+void mostrarEstatisticas (telefone *v, int quantidade, int capacidade, int proximoId) {
     int ativos = contarAtivos(v, quantidade);
-    int maisAntigo = -1;
-    int maisRecente = -1;
-    int fabricantesExibidos = 0;
+    int antigo = -1, recente = -1, exibidos = 0;
     imprimirTitulo("ESTATÍSTICAS DO CADASTRO");
-    imprimirColuna("  Telefones ativos", 40);
-    cout << ativos << endl;
-    imprimirColuna("  Removidos aguardando gravação", 40);
-    cout << quantidade - ativos << endl;
-    imprimirColuna("  Posições ocupadas no vetor", 40);
-    cout << quantidade << endl;
-    imprimirColuna("  Capacidade atual do vetor", 40);
-    cout << capacidade << endl;
-    imprimirColuna("  Posições livres no vetor", 40);
-    cout << capacidade - quantidade << endl;
-    imprimirColuna("  Próximo identificador", 40);
-    cout << proximoIdentificador << endl;
+    imprimirEstatistica("Telefones ativos", ativos);
+    imprimirEstatistica("Removidos aguardando gravação", quantidade - ativos);
+    imprimirEstatistica("Posições ocupadas no vetor", quantidade);
+    imprimirEstatistica("Capacidade atual do vetor", capacidade);
+    imprimirEstatistica("Posições livres no vetor", capacidade - quantidade);
+    imprimirEstatistica("Próximo identificador", proximoId);
+    if (ativos == 0)
+        return;
     for (int i = 0; i < quantidade; i++) {
         if (v[i].identificador > 0) {
-            if ((maisAntigo == -1) or (v[i].anoCriacao < v[maisAntigo].anoCriacao)) {
-                maisAntigo = i;
-            }
-            if ((maisRecente == -1) or (v[i].anoCriacao > v[maisRecente].anoCriacao)) {
-                maisRecente = i;
-            }
+            if (antigo == -1 or v[i].anoCriacao < v[antigo].anoCriacao)
+                antigo = i;
+            if (recente == -1 or v[i].anoCriacao > v[recente].anoCriacao)
+                recente = i;
         }
     }
-    if (ativos > 0) {
-        imprimirColuna("  Telefone mais antigo", 40);
-        cout << v[maisAntigo].nome << " (" << v[maisAntigo].anoCriacao << ")" << endl;
-        imprimirColuna("  Telefone mais recente", 40);
-        cout << v[maisRecente].nome << " (" << v[maisRecente].anoCriacao << ")" << endl;
-        desenharLinha(LARGURA_TELA, '-');
-        cout << "  Telefones por fabricante:" << endl;
-        for (int i = 0; i < quantidade; i++) {
-            if ((v[i].identificador > 0) and !fabricanteJaContado(v, i)) {
-                imprimirColuna("    " + v[i].fabricante, 30);
-                imprimirNumero(contarPorFabricante(v, quantidade, i), LARGURA_NUMERO);
-                fabricantesExibidos++;
-                if (fabricantesExibidos % 2 == 0) {
-                    cout << endl;
-                } else {
-                    cout << "    ";
-                }
+    imprimirColuna("  Telefone mais antigo", 40);
+    cout << v[antigo].nome << " (" << v[antigo].anoCriacao << ")" << endl;
+    imprimirColuna("  Telefone mais recente", 40);
+    cout << v[recente].nome << " (" << v[recente].anoCriacao << ")" << endl;
+    desenharLinha('-');
+    cout << "  Telefones por fabricante:" << endl;
+    // Para cada fabricante, conta só na primeira vez em que ele aparece no vetor.
+    for (int i = 0; i < quantidade; i++) {
+        bool primeiraVez = v[i].identificador > 0;
+        int total = 0;
+        for (int j = 0; j < quantidade; j++) {
+            if (v[j].identificador > 0 and minusculas(v[j].fabricante) == minusculas(v[i].fabricante)) {
+                primeiraVez = primeiraVez and j >= i;
+                total++;
             }
         }
-        if (fabricantesExibidos % 2 != 0) {
-            cout << endl;
+        if (primeiraVez) {
+            imprimirColuna("    " + v[i].fabricante, 30);
+            imprimirNumero(total, 4);
+            exibidos++;
+            if (exibidos % 2 == 0)
+                cout << endl;
+            else
+                cout << "    ";
         }
     }
+    if (exibidos % 2 != 0)
+        cout << endl;
 }
 
-void gravarAlteracoes(telefone *v, int &quantidade, bool &alteracoesPendentes) {
-    int removidos = quantidade - contarAtivos(v, quantidade);
-    imprimirTitulo("GRAVAR ALTERAÇÕES NO ARQUIVO");
-    if (gravarArquivo(NOME_ARQUIVO, v, quantidade)) {
-        quantidade = compactarVetor(v, quantidade);
-        alteracoesPendentes = false;
-        cout << "Arquivo " << NOME_ARQUIVO << " gravado com " << quantidade << " telefone(s)." << endl;
-        if (removidos > 0) {
-            cout << removidos << " telefone(s) removido(s) foram apagados definitivamente." << endl;
-        }
-    } else {
-        cout << "Erro: não foi possível gravar o arquivo " << NOME_ARQUIVO << "." << endl;
-    }
-}
-
-void exibirMenu(telefone *v, int quantidade, int capacidade, bool alteracoesPendentes) {
+// ---------- Programa principal ----------
+void exibirMenu (telefone *v, int quantidade, int capacidade, bool pendente) {
     int ativos = contarAtivos(v, quantidade);
     imprimirTitulo("CADASTRO DE TELEFONES E SMARTPHONES");
     cout << "  Ativos: " << ativos << "   Removidos: " << quantidade - ativos
          << "   Vetor: " << quantidade << " de " << capacidade << " posições ocupadas" << endl;
-    if (alteracoesPendentes) {
+    if (pendente)
         cout << "  * Há alterações que ainda não foram gravadas no arquivo." << endl;
-    }
-    desenharLinha(LARGURA_TELA, '-');
-    cout << "  [1] Mostrar todos os telefones" << endl;
-    cout << "  [2] Mostrar um trecho do cadastro" << endl;
-    cout << "  [3] Buscar telefone" << endl;
-    cout << "  [4] Inserir novo telefone" << endl;
-    cout << "  [5] Alterar dados de um telefone" << endl;
-    cout << "  [6] Remover telefone" << endl;
-    cout << "  [7] Restaurar telefone removido" << endl;
-    cout << "  [8] Estatísticas do cadastro" << endl;
-    cout << "  [9] Gravar alterações no arquivo" << endl;
-    cout << "  [0] Sair" << endl;
-    desenharLinha(LARGURA_TELA, '-');
+    desenharLinha('-');
+    cout << "  [1] Mostrar todos os telefones       [6] Remover telefone" << endl;
+    cout << "  [2] Mostrar um trecho do cadastro    [7] Restaurar telefone removido" << endl;
+    cout << "  [3] Buscar telefone                  [8] Estatísticas do cadastro" << endl;
+    cout << "  [4] Inserir novo telefone            [9] Gravar alterações no arquivo" << endl;
+    cout << "  [5] Alterar dados de um telefone     [0] Sair" << endl;
+    desenharLinha('-');
 }
-
-int main() {
-    int quantidade, capacidade, proximoIdentificador, opcao;
-    bool alteracoesPendentes = false;
-    telefone *telefones = carregarArquivo(NOME_ARQUIVO, quantidade, capacidade, proximoIdentificador);
+int main () {
+    int quantidade, capacidade, proximoId, opcao;
+    bool pendente = false;
+    telefone *telefones = carregarArquivo(quantidade, capacidade, proximoId);
     pausar();
     do {
-        exibirMenu(telefones, quantidade, capacidade, alteracoesPendentes);
+        exibirMenu(telefones, quantidade, capacidade, pendente);
         opcao = lerInteiro("Escolha uma opção: ", 0, 9, false, 0);
         switch (opcao) {
             case 1:
-                mostrarTodos(telefones, quantidade);
+                mostrarCadastro(telefones, quantidade, false);
                 break;
             case 2:
-                mostrarTrecho(telefones, quantidade);
+                mostrarCadastro(telefones, quantidade, true);
                 break;
             case 3:
                 menuBusca(telefones, quantidade);
                 break;
             case 4:
-                telefones = inserirTelefone(telefones, quantidade, capacidade,
-                                            proximoIdentificador, alteracoesPendentes);
+                telefones = inserirTelefone(telefones, quantidade, capacidade, proximoId, pendente);
                 break;
             case 5:
-                alterarTelefone(telefones, quantidade, alteracoesPendentes);
+                alterarTelefone(telefones, quantidade, pendente);
                 break;
             case 6:
-                removerTelefone(telefones, quantidade, alteracoesPendentes);
+                removerTelefone(telefones, quantidade, pendente);
                 break;
             case 7:
                 restaurarTelefone(telefones, quantidade);
                 break;
             case 8:
-                mostrarEstatisticas(telefones, quantidade, capacidade, proximoIdentificador);
+                mostrarEstatisticas(telefones, quantidade, capacidade, proximoId);
                 break;
             case 9:
-                gravarAlteracoes(telefones, quantidade, alteracoesPendentes);
+                gravarArquivo(telefones, quantidade, pendente);
                 break;
             case 0:
-                if (alteracoesPendentes
-                    and lerConfirmacao("Há alterações não gravadas. Deseja gravá-las antes de sair? (S/N): ")) {
-                    gravarAlteracoes(telefones, quantidade, alteracoesPendentes);
-                }
+                if (pendente and confirmar("Há alterações não gravadas. Deseja gravá-las antes de sair? (S/N): "))
+                    gravarArquivo(telefones, quantidade, pendente);
                 break;
         }
-        if (opcao != 0) {
+        if (opcao != 0)
             pausar();
-        }
     } while (opcao != 0);
-    delete [] telefones;
+    delete[] telefones;
     cout << endl << "Programa encerrado." << endl;
     return 0;
 }
