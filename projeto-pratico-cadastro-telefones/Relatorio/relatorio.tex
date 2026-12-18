@@ -65,12 +65,12 @@ alocação dinâmica, manipulação de strings e de arquivos, modularização e 
   e três textos que podem conter espaços (nome ou código, fabricante e descrição). Assim, todas
   as informações de um aparelho ficam juntas em uma única posição do vetor.
 
-  \item \textbf{Vetor dinâmico de registros.} Os registros ficam em um vetor criado com
-  \texttt{new}, com capacidade inicial para 40 elementos. O programa controla separadamente a
+  \item \textbf{Vetor dinâmico de registros.} Os registros ficam em um vetor alocado
+  dinamicamente, com capacidade inicial para 40 elementos. O programa controla separadamente a
   capacidade (posições alocadas) e a quantidade (posições ocupadas). Quando o vetor está cheio,
-  seja na leitura do arquivo, seja em uma inserção, um subprograma aloca um novo vetor com 10
-  posições a mais, copia os registros com a função \texttt{copy} \cite{cplusplus:26}, libera a
-  área antiga com \texttt{delete[]} e devolve o endereço da nova área. Com a base de exemplo, o
+  seja na leitura do arquivo, seja em uma inserção, um subprograma aloca uma nova área com 10
+  posições a mais, copia os registros para ela com uma função de cópia da biblioteca padrão
+  \cite{cplusplus:26}, libera a área antiga e devolve o endereço da nova área. Com a base de exemplo, o
   vetor é redimensionado nove vezes durante o carregamento e termina com 130 posições. Toda a
   memória é liberada ao final da execução.
 
@@ -78,8 +78,9 @@ alocação dinâmica, manipulação de strings e de arquivos, modularização e 
   identificador passa a ser negativo. Registros com identificador negativo são ignorados nas
   listagens, nas buscas e nas estatísticas, e podem ser restaurados enquanto o arquivo não for
   gravado. Na gravação, apenas os registros com identificador positivo são escritos e o vetor é
-  compactado, eliminando de vez as posições removidas. Por isso os identificadores começam em 1,
-  são gerados automaticamente e nunca são reutilizados.
+  compactado, eliminando de vez as posições removidas. Os identificadores são gerados
+  automaticamente: ao carregar o arquivo, o próximo passa a ser o maior existente mais 1, e durante
+  a execução nenhum identificador é reutilizado, nem o de um aparelho removido.
 
   \item \textbf{Leitura e gravação do arquivo.} Na leitura, o arquivo é percorrido linha a linha.
   Linhas vazias e linhas iniciadas por \# são ignoradas; as demais são divididas nos cinco campos
@@ -89,14 +90,14 @@ alocação dinâmica, manipulação de strings e de arquivos, modularização e 
   completo, com o cabeçalho e um aparelho por linha, na ordem do vetor.
 
   \item \textbf{Buscas.} Há um subprograma de busca para cada campo: por identificador (busca
-  sequencial com variável sentinela, que termina ao encontrar o elemento), por nome ou código e
+  sequencial controlada por uma variável de parada, que encerra o laço ao encontrar o elemento), por nome ou código e
   por fabricante (aceitando parte do texto), por intervalo de ano de criação e por palavra-chave
-  na descrição. As buscas por texto não diferenciam letras maiúsculas de minúsculas.
+  na descrição. As buscas por texto não diferenciam maiúsculas de minúsculas nas letras sem acento.
 
   \item \textbf{Exibição.} É possível mostrar todo o cadastro ou um trecho informado pelas
   posições inicial e final (por exemplo, do 10º ao 20º aparelho), sempre na ordem de
   armazenamento. Cada aparelho ocupa duas linhas: a primeira traz a posição, o nome, o fabricante, o ano
-  e o identificador, separados por barras, e a segunda traz a descrição. A listagem pausa a
+  e o identificador, separados por barras verticais, e a segunda traz a descrição. A listagem pausa a
   cada dez aparelhos.
 
   \item \textbf{Entrada de dados e organização do código.} Toda entrada do teclado é lida como
@@ -118,7 +119,9 @@ Os dados ficam no arquivo-texto \texttt{telefones.csv}, codificado em UTF-8. A p
 um cabeçalho iniciado por \#, que descreve os campos; cada linha seguinte guarda um aparelho, com
 os campos separados por ponto e vírgula e sempre na ordem da Tabela~\ref{tab:campos}. O ponto e
 vírgula foi escolhido como separador porque as descrições contêm vírgulas. Os aparelhos aparecem
-na ordem em que foram cadastrados, e novos registros entram no final.
+na ordem em que foram cadastrados, e novos registros entram no final. Os limites de tamanho da
+Tabela~\ref{tab:campos} são verificados na digitação e contados em bytes, de modo que uma letra
+acentuada conta como dois.
 
 \begin{table}[ht]
 \centering
@@ -130,13 +133,13 @@ na ordem em que foram cadastrados, e novos registros entram no final.
 \textbf{Ordem} & \textbf{Campo} & \textbf{Tipo e limite} & \textbf{Exemplo} \\ \hline
 1 & Identificador  & inteiro positivo                     & 16 \\
 2 & Nome ou código & texto com espaços, até 28 caracteres & Nokia 1011 \\
-3 & Fabricante     & texto, até 20 caracteres             & Nokia \\
+3 & Fabricante     & texto com espaços, até 20 caracteres & Nokia \\
 4 & Ano de criação & inteiro, de 1876 a 2026              & 1992 \\
 5 & Descrição      & texto com espaços, até 68 caracteres & Primeiro celular GSM produzido em massa. \\ \hline
 \end{tabular}
 \end{table}
 
-O trecho a seguir mostra o início do arquivo de exemplo:
+O trecho a seguir mostra o cabeçalho e duas linhas do arquivo de exemplo:
 
 {\footnotesize
 \begin{verbatim}
@@ -155,8 +158,8 @@ recurso separadamente: inserções até forçar um novo redimensionamento (de 13
 remoção seguida de gravação, arquivo inexistente, linhas inválidas e verificação de vazamentos de
 memória com a ferramenta \textit{valgrind}, que não apontou erros.
 
-Os principais erros e dificuldades foram: (a) a mistura de \texttt{cin >{}>} com
-\texttt{getline} fazia o programa pular campos por causa da quebra de linha que sobrava no fluxo,
+Os principais erros e dificuldades foram: (a) a mistura da leitura de valores isolados com
+a leitura de linhas inteiras fazia o programa pular campos por causa da quebra de linha que sobrava no fluxo,
 e uma letra digitada em um campo numérico deixava a leitura em estado de erro, repetindo o menu
 sem parar; a solução foi ler toda entrada como texto e converter os números com uma função
 própria; (b) um arquivo salvo no Windows deixava um caractere de retorno de carro no fim de cada linha, que
@@ -164,24 +167,25 @@ passou a ser removido junto com os espaços das extremidades; (c) uma primeira v
 identificador acessava uma posição além do fim do vetor quando o elemento não existia, o que foi
 corrigido colocando todas as condições de parada no próprio laço.
 
+\section{Uso de Inteligência Artificial}
+
+Durante o desenvolvimento, a equipe usou o assistente de IA Claude, da Anthropic, para: (a) tirar
+dúvidas sobre C++ e sobre erros de compilação; (b) reorganizar e encurtar o código-fonte, mantendo
+os recursos definidos pela equipe, a partir de uma versão anterior do programa; (c) corrigir os
+avisos de compilação, a formatação e a ortografia do relatório em LaTeX; e (d) revisar se o
+relatório atendia ao enunciado e estava coerente com o código. A equipe revisou o conteúdo
+produzido com auxílio da IA e se responsabiliza por ele.
+
 \section{Conclusão}
 
 O sistema atende a todos os requisitos do enunciado: armazenamento em arquivo-texto, carga em
 vetor dinâmico com capacidade inicial de 40 posições e acréscimos de 10, inserção no final do
 vetor, remoção lógica com exclusão definitiva na gravação, opção de gravar as alterações antes de
 sair, cinco formas de busca, cada uma em seu próprio subprograma, e exibição do cadastro inteiro
-ou de um trecho na ordem de armazenamento. O programa compila sem avisos com o g++ no Linux,
+ou de um trecho na ordem de armazenamento. O programa compila sem avisos com o g++,
 carrega os 123 aparelhos da base de exemplo e passou nos testes descritos acima. O trabalho
 consolidou, na prática, o uso de ponteiros, alocação dinâmica, registros e arquivos, e mostrou a
 importância de validar as entradas para que o sistema seja confiável.
-
-Para compilar e executar o programa no Linux, com o arquivo \texttt{telefones.csv} na mesma pasta,
-basta usar os comandos abaixo.
-
-\begin{verbatim}
-g++ cadastro_telefones.cpp -o cadastro_telefones
-./cadastro_telefones
-\end{verbatim}
 
 \begin{thebibliography}{}
 
