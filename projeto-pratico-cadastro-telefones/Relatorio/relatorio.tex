@@ -2,10 +2,14 @@
 
 \usepackage{sbc-template}
 \usepackage{graphicx,url}
+\Urlmuskip=0mu plus 1mu % folga para quebrar a linha dentro de links
 \usepackage[utf8]{inputenc}
-\usepackage[brazil]{babel}
+\usepackage[T1]{fontenc} % permite hifenizar palavras acentuadas
+\usepackage[brazilian]{babel}
+\hyphenation{smart-pho-nes} % palavra em inglês, que o português não sabe dividir
 
 \sloppy
+\raggedbottom % o template usa \flushbottom, que estica o texto para preencher a página
 
 \title{Projeto Prático 1: Sistema de Cadastro em Arquivos\\ Telefones e Smartphones}
 
