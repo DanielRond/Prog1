@@ -156,9 +156,13 @@ produzido com auxílio da IA e se responsabiliza por ele.
 
 \section{Conclusão}
 
-O sistema atende a todos os requisitos do enunciado, descritos na Seção 2. O programa compila sem avisos com o g++,
-carrega os 123 aparelhos da base de exemplo e passou nos testes descritos acima. O trabalho
-consolidou o uso de ponteiros, alocação dinâmica, registros e arquivos.
+O projeto resultou em um sistema de cadastro que guarda os aparelhos em arquivo-texto e permite
+consultá-los e modificá-los sem perder dados entre execuções. O principal aprendizado foi
+entender, na prática, como um programa gerencia a própria memória: o vetor dinâmico mostrou por
+que é preciso controlar separadamente a capacidade e a quantidade, e a remoção lógica mostrou que
+adiar uma operação pode simplificar o código. Também aprendemos que boa parte do esforço está em
+tratar entradas inesperadas, como letras em campos numéricos e linhas mal formatadas, e que
+dividir o programa em subprogramas pequenos facilita testar e corrigir cada parte.
 
 \begin{thebibliography}{}
 
