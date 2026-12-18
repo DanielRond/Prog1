@@ -26,14 +26,14 @@ Universidade Federal do Pará (UFPA) -- Belém -- PA -- Brasil}
 \begin{abstract}
   This report describes a C++ registry system for telephones and smartphones. Records are
   stored in a text file and loaded into a dynamic array that starts with 40 positions and grows
-  by 10. Devices can be listed, searched by five fields, inserted, edited and logically removed.
+  by 10. Devices can be listed, searched by four fields, inserted, edited and logically removed.
   The sample database contains 123 real devices.
 \end{abstract}
 
 \begin{resumo}
   Este relatório descreve um sistema de cadastro de telefones e smartphones em C++. Os registros
   ficam em um arquivo-texto e são carregados em um vetor dinâmico que começa com 40 posições e
-  cresce de 10 em 10. Os aparelhos podem ser listados, buscados por cinco campos, inseridos,
+  cresce de 10 em 10. Os aparelhos podem ser listados, buscados por quatro campos, inseridos,
   alterados e removidos logicamente. A base de exemplo contém 123 aparelhos reais.
 \end{resumo}
 
@@ -65,8 +65,7 @@ a biblioteca padrão e os conteúdos vistos em aula \cite{kawasaki:26}.
 
   \item \textbf{Remoção lógica.} Ao remover um aparelho, o registro não é apagado do vetor: seu
   identificador passa a ser negativo. Registros com identificador negativo são ignorados nas
-  listagens, nas buscas e nas estatísticas, e podem ser restaurados enquanto o arquivo não for
-  gravado. Na gravação, apenas os registros com identificador positivo são escritos e o vetor é
+  listagens e nas buscas. Na gravação, apenas os registros com identificador positivo são escritos e o vetor é
   compactado, eliminando de vez as posições removidas. Os identificadores são gerados
   automaticamente: ao carregar o arquivo, o próximo passa a ser o maior existente mais 1, e durante
   a execução nenhum identificador é reutilizado, nem o de um aparelho removido.
@@ -77,10 +76,9 @@ a biblioteca padrão e os conteúdos vistos em aula \cite{kawasaki:26}.
   e não repetido, ano entre 1876 e 2026). Linhas fora desse formato são descartadas com um aviso. Na gravação, o arquivo é reescrito por
   completo, com o cabeçalho e um aparelho por linha, na ordem do vetor.
 
-  \item \textbf{Buscas.} Há um subprograma de busca para cada campo: por identificador (busca
+  \item \textbf{Buscas.} Há um subprograma de busca para cada um de quatro campos: por identificador (busca
   sequencial controlada por uma variável de parada, que encerra o laço ao encontrar o elemento), por nome ou código e
-  por fabricante (aceitando parte do texto), por intervalo de ano de criação e por palavra-chave
-  na descrição. As buscas por texto não diferenciam maiúsculas de minúsculas nas letras sem acento.
+  por fabricante (aceitando parte do texto) e por intervalo de ano de criação. As buscas por texto não diferenciam maiúsculas de minúsculas nas letras sem acento.
 
   \item \textbf{Exibição.} É possível mostrar todo o cadastro ou um trecho informado pelas
   posições inicial e final (por exemplo, do 10º ao 20º aparelho), sempre na ordem de
@@ -93,8 +91,8 @@ a biblioteca padrão e os conteúdos vistos em aula \cite{kawasaki:26}.
   menu principal usa \textit{do-while} com \textit{switch}, e o \textit{break} aparece somente nos
   casos do \textit{switch}.
 
-  \item \textbf{Recursos adicionais.} O sistema também permite alterar um aparelho, restaurar
-  removidos e ver estatísticas; as operações pedem confirmação, e o menu avisa quando há
+  \item \textbf{Recursos adicionais.} O sistema também permite alterar os dados de um
+  aparelho; as operações pedem confirmação, e o menu avisa quando há
   alterações não gravadas.
 \end{itemize}
 
@@ -136,8 +134,7 @@ O trecho a seguir mostra o cabeçalho e duas linhas do arquivo de exemplo:
 \section{Acertos e Erros Durante o Desenvolvimento}
 
 Entre os acertos, destacamos a definição do registro e do vetor dinâmico logo no início, o que
-organizou o restante do código em torno deles, e a remoção lógica, simples de implementar e que
-permitiu oferecer a restauração quase sem custo. Também acertamos ao testar cada recurso
+organizou o restante do código em torno deles, e a remoção lógica, simples de implementar. Também acertamos ao testar cada recurso
 separadamente: redimensionamento, remoção seguida de gravação, arquivo inexistente e linhas
 inválidas.
 

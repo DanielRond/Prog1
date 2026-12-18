@@ -163,7 +163,7 @@ int contarAtivos (telefone *v, int ate) {
 int ordem (telefone *v, int posicao) {
     return contarAtivos(v, posicao + 1);
 }
-// Busca sequencial com sentinela: para assim que encontra, sem sair do vetor.
+// Busca sequencial com variável de parada: termina assim que encontra, sem sair do vetor.
 int buscarPorIdentificador (telefone *v, int quantidade, int identificador) {
     int i = 0, posicao = -1;
     while (i < quantidade and posicao == -1) {
@@ -342,13 +342,6 @@ int buscarPorAno (telefone *v, int quantidade, int anoInicial, int anoFinal) {
             exibirEncontrado(v, i, encontrados);
     return encontrados;
 }
-int buscarPorDescricao (telefone *v, int quantidade, string palavra) {
-    int encontrados = 0;
-    for (int i = 0; i < quantidade; i++)
-        if (v[i].identificador > 0 and contemTrecho(v[i].descricao, palavra))
-            exibirEncontrado(v, i, encontrados);
-    return encontrados;
-}
 void menuBusca (telefone *v, int quantidade) {
     int encontrados = -1, posicao, anoInicial;
     imprimirTitulo("BUSCAR TELEFONE");
@@ -356,10 +349,9 @@ void menuBusca (telefone *v, int quantidade) {
     cout << "  [2] Por nome ou código (completo ou parte dele)" << endl;
     cout << "  [3] Por fabricante" << endl;
     cout << "  [4] Por intervalo de ano de criação" << endl;
-    cout << "  [5] Por palavra-chave na descrição" << endl;
     cout << "  [0] Voltar ao menu principal" << endl;
     desenharLinha('-');
-    switch (lerInteiro("Escolha o tipo de busca: ", 0, 5, false, 0)) {
+    switch (lerInteiro("Escolha o tipo de busca: ", 0, 4, false, 0)) {
         case 1:
             posicao = buscarPorIdentificador(v, quantidade, lerInteiro("Identificador: ", 1, MAIOR_ID, false, 0));
             if (posicao == -1)
@@ -377,9 +369,6 @@ void menuBusca (telefone *v, int quantidade) {
             anoInicial = lerInteiro("Ano inicial: ", ANO_MINIMO, ANO_MAXIMO, false, 0);
             encontrados = buscarPorAno(v, quantidade, anoInicial, lerInteiro("Ano final: ", anoInicial, ANO_MAXIMO, false, 0));
             break;
-        case 5:
-            encontrados = buscarPorDescricao(v, quantidade, lerTexto("Palavra-chave: ", LIMITE_DESCRICAO, false));
-            break;
     }
     if (encontrados == 0) {
         cout << "Nenhum telefone encontrado." << endl;
@@ -389,7 +378,7 @@ void menuBusca (telefone *v, int quantidade) {
     }
 }
 
-// ---------- Inserir, alterar, remover e restaurar ----------
+// ---------- Inserir, alterar e remover ----------
 telefone *inserirTelefone (telefone *v, int &quantidade, int &capacidade, int &proximoId, bool &pendente) {
     telefone novo;
     imprimirTitulo("INSERIR NOVO TELEFONE");
@@ -469,72 +458,6 @@ void removerTelefone (telefone *v, int quantidade, bool &pendente) {
         cout << "Remoção cancelada." << endl;
     }
 }
-void restaurarTelefone (telefone *v, int quantidade) {
-    int removidos = quantidade - contarAtivos(v, quantidade);
-    imprimirTitulo("RESTAURAR TELEFONE REMOVIDO");
-    if (removidos == 0) {
-        cout << "Não há telefones removidos aguardando gravação." << endl;
-        return;
-    }
-    cout << "Telefones removidos que ainda não foram apagados do arquivo:" << endl;
-    for (int i = 0; i < quantidade; i++) {
-        if (v[i].identificador < 0) {
-            cout << "  ID " << -v[i].identificador << "  " << v[i].nome << " (" << v[i].fabricante << ", " << v[i].anoCriacao << ")" << endl;
-        }
-    }
-    int identificador = lerInteiro("Identificador do telefone a restaurar: ", 1, MAIOR_ID, false, 0);
-    int posicao = buscarPorIdentificador(v, quantidade, -identificador);
-    if (posicao == -1) {
-        cout << "Esse identificador não está na lista de removidos." << endl;
-    } else {
-        v[posicao].identificador = identificador;
-        cout << "Telefone restaurado na mesma posição em que estava." << endl;
-    }
-}
-
-// ---------- Estatísticas ----------
-void imprimirEstatistica (string rotulo, int valor) {
-    cout << "  " << rotulo << ": " << valor << endl;
-}
-void mostrarEstatisticas (telefone *v, int quantidade, int capacidade, int proximoId) {
-    int ativos = contarAtivos(v, quantidade);
-    int antigo = -1, recente = -1;
-    imprimirTitulo("ESTATÍSTICAS DO CADASTRO");
-    imprimirEstatistica("Telefones ativos", ativos);
-    imprimirEstatistica("Removidos aguardando gravação", quantidade - ativos);
-    imprimirEstatistica("Posições ocupadas no vetor", quantidade);
-    imprimirEstatistica("Capacidade atual do vetor", capacidade);
-    imprimirEstatistica("Posições livres no vetor", capacidade - quantidade);
-    imprimirEstatistica("Próximo identificador", proximoId);
-    if (ativos == 0)
-        return;
-    for (int i = 0; i < quantidade; i++) {
-        if (v[i].identificador > 0) {
-            if (antigo == -1 or v[i].anoCriacao < v[antigo].anoCriacao)
-                antigo = i;
-            if (recente == -1 or v[i].anoCriacao > v[recente].anoCriacao)
-                recente = i;
-        }
-    }
-    cout << "  Telefone mais antigo: " << v[antigo].nome << " (" << v[antigo].anoCriacao << ")" << endl;
-    cout << "  Telefone mais recente: " << v[recente].nome << " (" << v[recente].anoCriacao << ")" << endl;
-    desenharLinha('-');
-    cout << "  Telefones por fabricante:" << endl;
-    // Para cada fabricante, conta só na primeira vez em que ele aparece no vetor.
-    for (int i = 0; i < quantidade; i++) {
-        bool primeiraVez = v[i].identificador > 0;
-        int total = 0;
-        for (int j = 0; j < quantidade; j++) {
-            if (v[j].identificador > 0 and minusculas(v[j].fabricante) == minusculas(v[i].fabricante)) {
-                primeiraVez = primeiraVez and j >= i;
-                total++;
-            }
-        }
-        if (primeiraVez)
-            cout << "    " << v[i].fabricante << ": " << total << endl;
-    }
-}
-
 // ---------- Programa principal ----------
 void exibirMenu (telefone *v, int quantidade, int capacidade, bool pendente) {
     int ativos = contarAtivos(v, quantidade);
@@ -544,11 +467,10 @@ void exibirMenu (telefone *v, int quantidade, int capacidade, bool pendente) {
     if (pendente)
         cout << "  * Há alterações que ainda não foram gravadas no arquivo." << endl;
     desenharLinha('-');
-    cout << "  [1] Mostrar todos os telefones       [6] Remover telefone" << endl;
-    cout << "  [2] Mostrar um trecho do cadastro    [7] Restaurar telefone removido" << endl;
-    cout << "  [3] Buscar telefone                  [8] Estatísticas do cadastro" << endl;
-    cout << "  [4] Inserir novo telefone            [9] Gravar alterações no arquivo" << endl;
-    cout << "  [5] Alterar dados de um telefone     [0] Sair" << endl;
+    cout << "  [1] Mostrar todos os telefones       [5] Alterar dados de um telefone" << endl;
+    cout << "  [2] Mostrar um trecho do cadastro    [6] Remover telefone" << endl;
+    cout << "  [3] Buscar telefone                  [7] Gravar alterações no arquivo" << endl;
+    cout << "  [4] Inserir novo telefone            [0] Sair" << endl;
     desenharLinha('-');
 }
 int main () {
@@ -558,7 +480,7 @@ int main () {
     pausar();
     do {
         exibirMenu(telefones, quantidade, capacidade, pendente);
-        opcao = lerInteiro("Escolha uma opção: ", 0, 9, false, 0);
+        opcao = lerInteiro("Escolha uma opção: ", 0, 7, false, 0);
         switch (opcao) {
             case 1:
                 mostrarCadastro(telefones, quantidade, false);
@@ -579,12 +501,6 @@ int main () {
                 removerTelefone(telefones, quantidade, pendente);
                 break;
             case 7:
-                restaurarTelefone(telefones, quantidade);
-                break;
-            case 8:
-                mostrarEstatisticas(telefones, quantidade, capacidade, proximoId);
-                break;
-            case 9:
                 gravarArquivo(telefones, quantidade, pendente);
                 break;
             case 0:

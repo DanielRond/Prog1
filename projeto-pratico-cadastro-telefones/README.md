@@ -1,8 +1,8 @@
 # Projeto Prático 1 — Cadastro de Telefones e Smartphones
 
 Sistema de cadastro em arquivo-texto feito em C++ para a disciplina Programação de
-Computadores I (UFPA, 2026.4). Permite listar, buscar, inserir, alterar, remover e
-restaurar registros de telefones, do telefone a manivela de 1892 aos smartphones atuais.
+Computadores I (UFPA, 2026.4). Permite listar, buscar, inserir, alterar e remover
+registros de telefones, do telefone a manivela de 1892 aos smartphones atuais.
 
 **Equipe:** Daniel Rond de Jesus dos Santos, Luiz Pedro de Araújo Amorim e Murillo Braga dos Santos.
 
@@ -58,9 +58,7 @@ Menu principal:
 | 4 | Inserir novo telefone (no final do vetor) |
 | 5 | Alterar dados de um telefone |
 | 6 | Remover telefone (remoção lógica) |
-| 7 | Restaurar telefone removido |
-| 8 | Estatísticas do cadastro |
-| 9 | Gravar alterações no arquivo |
+| 7 | Gravar alterações no arquivo |
 | 0 | Sair (pergunta se deve gravar alterações pendentes) |
 
 Buscas disponíveis, cada uma em seu próprio subprograma:
@@ -68,8 +66,7 @@ Buscas disponíveis, cada uma em seu próprio subprograma:
 - por identificador;
 - por nome ou código (completo ou parte dele);
 - por fabricante;
-- por intervalo de ano de criação;
-- por palavra-chave na descrição.
+- por intervalo de ano de criação.
 
 As buscas por texto não diferenciam maiúsculas de minúsculas.
 
@@ -79,9 +76,9 @@ As buscas por texto não diferenciam maiúsculas de minúsculas.
   alocado com `new`, com capacidade inicial de 40 posições. Quando enche, um novo vetor
   com 10 posições a mais é alocado, os dados são copiados e o antigo é liberado com `delete []`.
 - **Remoção lógica:** remover um telefone torna seu identificador negativo. O registro
-  continua no vetor (e pode ser restaurado) até a próxima gravação, quando é descartado
+  continua no vetor até a próxima gravação, quando é descartado
   e o vetor é compactado.
-- **Gravação:** a opção 9 reescreve o arquivo apenas com os registros ativos. Ao sair com
+- **Gravação:** a opção 7 reescreve o arquivo apenas com os registros ativos. Ao sair com
   alterações pendentes, o programa pergunta se deve gravá-las.
 - **Validação de entrada:** leituras de números e textos são validadas (faixas de valores,
   tamanho máximo, campos vazios), e o separador `;` não é aceito dentro dos textos.
