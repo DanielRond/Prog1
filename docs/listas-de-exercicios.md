@@ -18,3 +18,6 @@ Listas disponibilizadas no SIGAA ao longo da disciplina, na ordem em que foram p
 | Semana 12 | Alocação dinâmica | [Ponteiros e alocação dinâmica](topicos/10-ponteiros-e-alocacao-dinamica.md) |
 
 Os enunciados originais estão em [`materiais/`](../materiais/) e na turma do SIGAA.
+
+As resoluções estão em [`resolucao/`](../resolucao/), uma subpasta por lista. A Semana 8 fica em `Lista8/`
+(recursão) e `Lista8/Modularizacao/`; a lista extra fica em `ListaSeqCond/`.

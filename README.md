@@ -10,6 +10,7 @@ e o projeto prático da equipe.
 |-------|-----------|
 | [`docs/`](docs/README.md) | Plano de ensino, regras de código, como compilar, resumos de cada tópico e [plano de estudos](docs/plano-de-estudos.md) |
 | [`materiais/`](materiais/) | Slides, listas de exercícios e plano de ensino da professora |
+| [`resolucao/`](resolucao/) | Resolução das listas de exercícios, uma subpasta por lista |
 | [`projeto-pratico-cadastro-telefones/`](projeto-pratico-cadastro-telefones/README.md) | Projeto prático 1: sistema de cadastro de telefones e smartphones em arquivo-texto |
 
 ## Tópicos da disciplina
