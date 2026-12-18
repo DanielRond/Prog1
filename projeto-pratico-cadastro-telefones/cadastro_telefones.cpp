@@ -20,9 +20,8 @@ const string CABECALHO = "# identificador;nome ou código;fabricante;ano de cria
 const char SEPARADOR = ';';
 const int CAPACIDADE_INICIAL = 40, INCREMENTO = 10;
 const int ANO_MINIMO = 1876, ANO_MAXIMO = 2026, MAIOR_ID = 999999999;
-const int LARGURA = 80, COLUNA_NUMERO = 6, RECUO = 12;
-const int LIMITE_NOME = 28, LIMITE_FABRICANTE = 20, LIMITE_DESCRICAO = LARGURA - RECUO;
-const int POR_PAGINA = 10;
+const int LARGURA = 80, POR_PAGINA = 10;
+const int LIMITE_NOME = 28, LIMITE_FABRICANTE = 20, LIMITE_DESCRICAO = 68;
 
 struct telefone {
     int identificador;
@@ -34,35 +33,14 @@ struct telefone {
 
 // ---------- Textos e tela ----------
 void desenharLinha (char simbolo) {
-    cout << string(LARGURA, simbolo) << endl;
-}
-// Em UTF-8, letras acentuadas ocupam 2 bytes. Os bytes de continuação (128 a 191)
-// não são contados, para que nomes com acento fiquem alinhados na tabela.
-int contarCaracteres (string texto) {
-    int total = 0;
-    for (int i = 0; i < (int) texto.size(); i++) {
-        int codigo = (unsigned char) texto[i];
-        if (codigo < 128 or codigo > 191)
-            total++;
-    }
-    return total;
-}
-int contarDigitos (int numero) {
-    if (numero < 10)
-        return 1;
-    return 1 + contarDigitos(numero / 10);
-}
-void imprimirColuna (string texto, int largura) {
-    cout << texto << string(max(0, largura - contarCaracteres(texto)), ' ');
-}
-void imprimirNumero (int numero, int largura) {
-    cout << string(max(0, largura - contarDigitos(numero)), ' ') << numero;
+    for (int i = 0; i < LARGURA; i++)
+        cout << simbolo;
+    cout << endl;
 }
 void imprimirTitulo (string titulo) {
     cout << endl;
     desenharLinha('=');
-    imprimirColuna("", (LARGURA - contarCaracteres(titulo)) / 2);
-    cout << titulo << endl;
+    cout << "  " << titulo << endl;
     desenharLinha('=');
 }
 // Remove espaços, tabulações e o '\r' deixado por arquivos salvos no Windows.
@@ -80,8 +58,14 @@ string minusculas (string texto) {
             texto[i] = texto[i] - 'A' + 'a';
     return texto;
 }
+// Compara o trecho com cada pedaço do texto do mesmo tamanho, sem diferenciar maiúsculas de minúsculas.
 bool contemTrecho (string texto, string trecho) {
-    return minusculas(texto).find(minusculas(trecho)) != string::npos;
+    texto = minusculas(texto);
+    trecho = minusculas(trecho);
+    bool achou = false;
+    for (int i = 0; !achou and i + (int) trecho.size() <= (int) texto.size(); i++)
+        achou = texto.substr(i, trecho.size()) == trecho;
+    return achou;
 }
 // Converte sem usar cin >> numero: uma letra digitada não deixa o cin em estado de erro.
 bool converterInteiro (string texto, int &valor) {
@@ -104,9 +88,9 @@ string lerTexto (string mensagem, int limite, bool aceitaVazio) {
         entrada = limpar(entrada);
         if (entrada.empty() and !aceitaVazio)
             cout << "  O campo não pode ficar vazio." << endl;
-        else if (entrada.find(SEPARADOR) != string::npos)
+        else if (contemTrecho(entrada, ";"))
             cout << "  O caractere ; não é permitido, pois separa os campos no arquivo." << endl;
-        else if (contarCaracteres(entrada) > limite)
+        else if ((int) entrada.size() > limite)
             cout << "  Texto muito longo. Use no máximo " << limite << " caracteres." << endl;
         else
             valido = true;
@@ -208,7 +192,9 @@ bool extrairTelefone (string linha, telefone &registro) {
     registro.nome = campos[1];
     registro.fabricante = campos[2];
     registro.descricao = campos[4];
-    return valido and converterInteiro(campos[0], registro.identificador) and registro.identificador > 0 and converterInteiro(campos[3], registro.anoCriacao) and registro.anoCriacao >= ANO_MINIMO and registro.anoCriacao <= ANO_MAXIMO;
+    return valido and converterInteiro(campos[0], registro.identificador) and registro.identificador > 0
+           and converterInteiro(campos[3], registro.anoCriacao)
+           and registro.anoCriacao >= ANO_MINIMO and registro.anoCriacao <= ANO_MAXIMO;
 }
 telefone *carregarArquivo (int &quantidade, int &capacidade, int &proximoId) {
     ifstream arquivo(ARQUIVO);
@@ -232,7 +218,8 @@ telefone *carregarArquivo (int &quantidade, int &capacidade, int &proximoId) {
         if (!linha.empty() and linha[0] != '#') {
             if (extrairTelefone(linha, registro) and buscarPorIdentificador(v, quantidade, registro.identificador) == -1) {
                 v = inserirNoFinal(v, quantidade, capacidade, registro);
-                proximoId = max(proximoId, registro.identificador + 1);
+                if (registro.identificador >= proximoId)
+                    proximoId = registro.identificador + 1;
             } else {
                 ignoradas++;
                 cout << "  Aviso: linha " << numeroLinha << " ignorada (formato inválido ou identificador repetido)." << endl;
@@ -273,30 +260,13 @@ void gravarArquivo (telefone *v, int &quantidade, bool &pendente) {
 }
 
 // ---------- Exibição ----------
-void imprimirCabecalhoTabela () {
-    desenharLinha('-');
-    imprimirColuna("  Nº", COLUNA_NUMERO);
-    imprimirColuna("  ID", COLUNA_NUMERO);
-    imprimirColuna("Nome ou código", LIMITE_NOME + 2);
-    imprimirColuna("Fabricante", LIMITE_FABRICANTE + 2);
-    cout << "Ano" << endl;
-    imprimirColuna("", RECUO);
-    cout << "Descrição" << endl;
-    desenharLinha('-');
-}
 void imprimirTelefone (telefone registro, int numero) {
-    imprimirNumero(numero, COLUNA_NUMERO - 2);
-    cout << "  ";
-    imprimirNumero(registro.identificador, COLUNA_NUMERO - 2);
-    cout << "  ";
-    imprimirColuna(registro.nome, LIMITE_NOME + 2);
-    imprimirColuna(registro.fabricante, LIMITE_FABRICANTE + 2);
-    cout << registro.anoCriacao << endl;
-    imprimirColuna("", RECUO);
-    cout << registro.descricao << endl;
+    cout << numero << ". " << registro.nome << " | " << registro.fabricante << " | "
+         << registro.anoCriacao << " | ID " << registro.identificador << endl;
+    cout << "     " << registro.descricao << endl;
 }
 void exibirTelefone (telefone *v, int posicao) {
-    imprimirCabecalhoTabela();
+    desenharLinha('-');
     imprimirTelefone(v[posicao], ordem(v, posicao));
     desenharLinha('-');
 }
@@ -305,7 +275,7 @@ void listarIntervalo (telefone *v, int quantidade, int inicio, int fim) {
     int numero = 0, exibidos = 0, i = 0;
     bool continuar = true;
     string resposta;
-    imprimirCabecalhoTabela();
+    desenharLinha('-');
     while (i < quantidade and numero < fim and continuar) {
         if (v[i].identificador > 0) {
             numero++;
@@ -317,8 +287,6 @@ void listarIntervalo (telefone *v, int quantidade, int inicio, int fim) {
                     cout << "Exibidos " << exibidos << " de " << fim - inicio + 1 << ". ENTER para continuar ou S para parar: ";
                     getline(cin, resposta);
                     continuar = minusculas(resposta) != "s" and cin;
-                    if (continuar)
-                        imprimirCabecalhoTabela();
                 }
             }
         }
@@ -346,10 +314,10 @@ void mostrarCadastro (telefone *v, int quantidade, bool apenasTrecho) {
 }
 
 // ---------- Buscas (um subprograma por campo) ----------
-// Usado pelas buscas: mostra o registro encontrado, com o cabeçalho antes do primeiro.
+// Usado pelas buscas: mostra o registro encontrado, com uma linha antes do primeiro.
 void exibirEncontrado (telefone *v, int posicao, int &encontrados) {
     if (encontrados == 0)
-        imprimirCabecalhoTabela();
+        desenharLinha('-');
     imprimirTelefone(v[posicao], ordem(v, posicao));
     encontrados++;
 }
@@ -431,7 +399,7 @@ telefone *inserirTelefone (telefone *v, int &quantidade, int &capacidade, int &p
     novo.fabricante = lerTexto("Fabricante: ", LIMITE_FABRICANTE, false);
     novo.anoCriacao = lerInteiro("Ano de criação: ", ANO_MINIMO, ANO_MAXIMO, false, 0);
     novo.descricao = lerTexto("Descrição: ", LIMITE_DESCRICAO, false);
-    imprimirCabecalhoTabela();
+    desenharLinha('-');
     imprimirTelefone(novo, contarAtivos(v, quantidade) + 1);
     desenharLinha('-');
     if (confirmar("Confirma o cadastro? (S/N): ")) {
@@ -475,7 +443,7 @@ void alterarTelefone (telefone *v, int quantidade, bool &pendente) {
     alterado.anoCriacao = lerInteiro("Ano de criação: ", ANO_MINIMO, ANO_MAXIMO, true, alterado.anoCriacao);
     alterado.descricao = manterOuTrocar("Descrição: ", LIMITE_DESCRICAO, alterado.descricao);
     cout << endl << "Dados após a alteração:" << endl;
-    imprimirCabecalhoTabela();
+    desenharLinha('-');
     imprimirTelefone(alterado, ordem(v, posicao));
     desenharLinha('-');
     if (confirmar("Confirma a alteração? (S/N): ")) {
@@ -511,9 +479,7 @@ void restaurarTelefone (telefone *v, int quantidade) {
     cout << "Telefones removidos que ainda não foram apagados do arquivo:" << endl;
     for (int i = 0; i < quantidade; i++) {
         if (v[i].identificador < 0) {
-            cout << "  ID ";
-            imprimirNumero(-v[i].identificador, 4);
-            cout << "  " << v[i].nome << " (" << v[i].fabricante << ", " << v[i].anoCriacao << ")" << endl;
+            cout << "  ID " << -v[i].identificador << "  " << v[i].nome << " (" << v[i].fabricante << ", " << v[i].anoCriacao << ")" << endl;
         }
     }
     int identificador = lerInteiro("Identificador do telefone a restaurar: ", 1, MAIOR_ID, false, 0);
@@ -528,12 +494,11 @@ void restaurarTelefone (telefone *v, int quantidade) {
 
 // ---------- Estatísticas ----------
 void imprimirEstatistica (string rotulo, int valor) {
-    imprimirColuna("  " + rotulo, 40);
-    cout << valor << endl;
+    cout << "  " << rotulo << ": " << valor << endl;
 }
 void mostrarEstatisticas (telefone *v, int quantidade, int capacidade, int proximoId) {
     int ativos = contarAtivos(v, quantidade);
-    int antigo = -1, recente = -1, exibidos = 0;
+    int antigo = -1, recente = -1;
     imprimirTitulo("ESTATÍSTICAS DO CADASTRO");
     imprimirEstatistica("Telefones ativos", ativos);
     imprimirEstatistica("Removidos aguardando gravação", quantidade - ativos);
@@ -551,10 +516,8 @@ void mostrarEstatisticas (telefone *v, int quantidade, int capacidade, int proxi
                 recente = i;
         }
     }
-    imprimirColuna("  Telefone mais antigo", 40);
-    cout << v[antigo].nome << " (" << v[antigo].anoCriacao << ")" << endl;
-    imprimirColuna("  Telefone mais recente", 40);
-    cout << v[recente].nome << " (" << v[recente].anoCriacao << ")" << endl;
+    cout << "  Telefone mais antigo: " << v[antigo].nome << " (" << v[antigo].anoCriacao << ")" << endl;
+    cout << "  Telefone mais recente: " << v[recente].nome << " (" << v[recente].anoCriacao << ")" << endl;
     desenharLinha('-');
     cout << "  Telefones por fabricante:" << endl;
     // Para cada fabricante, conta só na primeira vez em que ele aparece no vetor.
@@ -567,18 +530,9 @@ void mostrarEstatisticas (telefone *v, int quantidade, int capacidade, int proxi
                 total++;
             }
         }
-        if (primeiraVez) {
-            imprimirColuna("    " + v[i].fabricante, 30);
-            imprimirNumero(total, 4);
-            exibidos++;
-            if (exibidos % 2 == 0)
-                cout << endl;
-            else
-                cout << "    ";
-        }
+        if (primeiraVez)
+            cout << "    " << v[i].fabricante << ": " << total << endl;
     }
-    if (exibidos % 2 != 0)
-        cout << endl;
 }
 
 // ---------- Programa principal ----------

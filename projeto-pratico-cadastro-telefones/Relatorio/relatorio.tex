@@ -91,15 +91,15 @@ alocação dinâmica, manipulação de strings e de arquivos, modularização e 
 
   \item \textbf{Exibição.} É possível mostrar todo o cadastro ou um trecho informado pelas
   posições inicial e final (por exemplo, do 10º ao 20º aparelho), sempre na ordem de
-  armazenamento. Os dados aparecem em tabela, com posição, identificador, nome, fabricante e ano
-  em uma linha e a descrição logo abaixo, em páginas de dez aparelhos.
+  armazenamento. Cada aparelho ocupa duas linhas: a primeira traz a posição, o nome, o fabricante, o ano
+  e o identificador, separados por barras, e a segunda traz a descrição. A listagem pausa a
+  cada dez aparelhos.
 
   \item \textbf{Entrada de dados e organização do código.} Toda entrada do teclado é lida como
   uma linha de texto e só depois convertida e validada; textos vazios, longos demais ou com ponto
   e vírgula são recusados. O código é dividido em subprogramas pequenos com nomes descritivos; o
   menu principal usa \textit{do-while} com \textit{switch}, e o \textit{break} aparece somente nos
-  casos do \textit{switch}. A contagem de dígitos usada para alinhar os números da tabela é
-  recursiva.
+  casos do \textit{switch}.
 
   \item \textbf{Recursos adicionais.} Além do solicitado, o sistema permite alterar os dados de um
   aparelho (ENTER mantém o valor atual), restaurar aparelhos removidos e consultar estatísticas
@@ -155,10 +155,8 @@ Os principais erros e dificuldades foram: (a) a mistura de \texttt{cin >{}>} com
 \texttt{getline} fazia o programa pular campos por causa da quebra de linha que sobrava no fluxo,
 e uma letra digitada em um campo numérico deixava a leitura em estado de erro, repetindo o menu
 sem parar; a solução foi ler toda entrada como texto e converter os números com uma função
-própria; (b) as colunas da tabela ficavam desalinhadas em nomes com acentos, pois em UTF-8 letras
-como ``ç'' e ``ã'' ocupam dois bytes; criamos uma função que conta apenas os caracteres visíveis;
-(c) um arquivo salvo no Windows deixava um caractere de retorno de carro no fim de cada linha, que
-passou a ser removido junto com os espaços das extremidades; (d) uma primeira versão da busca por
+própria; (b) um arquivo salvo no Windows deixava um caractere de retorno de carro no fim de cada linha, que
+passou a ser removido junto com os espaços das extremidades; (c) uma primeira versão da busca por
 identificador acessava uma posição além do fim do vetor quando o elemento não existia, o que foi
 corrigido colocando todas as condições de parada no próprio laço.
 
